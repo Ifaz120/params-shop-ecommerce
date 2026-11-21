@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USER_ROLES } from './user.constant.js';
+import { objectId } from '../../utils/zodHelpers.js';
 
 const addressSchema = z.object({
   fullName: z.string().trim().min(1),
@@ -12,6 +13,7 @@ const addressSchema = z.object({
 });
 
 // The logged-in user updates their own profile.
+// Only these 3 fields are allowed; Zod strips anything else (e.g. someone sending role: 'admin').
 export const updateProfileSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).optional(),
@@ -22,12 +24,24 @@ export const updateProfileSchema = z.object({
 
 export const addAddressSchema = z.object({ body: addressSchema });
 
-// Admin changes a user's role / blocked status.
-export const adminUpdateUserSchema = z.object({
-  body: z.object({
-    role: z.enum(USER_ROLES).optional(),
-    isBlocked: z.boolean().optional(),
-  }),
+export const removeAddressSchema = z.object({
+  params: z.object({ addressId: objectId }),
 });
 
-export const UserValidations = { updateProfileSchema, addAddressSchema, adminUpdateUserSchema };
+// Admin changes a user's role / blocked status.
+export const adminUpdateUserSchema = z.object({
+  params: z.object({ id: objectId }),
+  body: z
+    .object({
+      role: z.enum(USER_ROLES).optional(),
+      isBlocked: z.boolean().optional(),
+    })
+    .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' }),
+});
+
+export const UserValidations = {
+  updateProfileSchema,
+  addAddressSchema,
+  removeAddressSchema,
+  adminUpdateUserSchema,
+};

@@ -39,10 +39,12 @@ const orderSchema = new Schema(
     paymentStatus: { type: String, enum: PAYMENT_STATUS, default: 'unpaid' },
     paidAt: { type: Date },
     deliveredAt: { type: Date },
+    cancelledAt: { type: Date },
   },
   { timestamps: true },
 );
 
 orderSchema.index({ user: 1, createdAt: -1 }); // "my orders, newest first"
+orderSchema.index({ status: 1, createdAt: -1 }); // admin: "all pending orders, newest first"
 
 export const Order = model('Order', orderSchema);
