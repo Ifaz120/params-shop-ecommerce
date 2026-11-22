@@ -34,6 +34,27 @@ const assertCategoryExists = async (categoryId) => {
   if (!exists) throw new AppError(httpStatus.NOT_FOUND, 'Category not found');
 };
 
+const findProductOr404 = async (id) => {
+  const product = await Product.findById(id);
+  if (!product) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
+  return product;
+};
+
+const findVariantOr404 = (product, variantId) => {
+  const variant = product.variants.id(variantId); // Mongoose helper: finds a sub-document by _id
+  if (!variant) throw new AppError(httpStatus.NOT_FOUND, 'Variant not found');
+  return variant;
+};
+
+const hasOrders = (product) => product.variants.some((v) => v.hasBeenOrdered);
+
+// What customers see: only active variants, and no internal flags.
+const toPublicProduct = (product) => {
+  const data = product.toJSON();
+  data.variants = data.variants.filter((v) => v.isActive).map(({ hasBeenOrdered, ...variant }) => variant);
+  return data;
+};
+
 // Returns the ids of the categories a list request may show:
 //  - no ?category  -> every (active) category
 //  - ?category=shoes -> "shoes" + all its sub-categories (any depth), so browsing
@@ -64,7 +85,10 @@ const queryProducts = async (query, { admin = false } = {}) => {
   const skip = (page - 1) * limit;
 
   const filter = {};
-  if (!admin) filter.isActive = true;
+  if (!admin) {
+    filter.isActive = true;
+    filter.minPrice = { $ne: null }; // at least one active variant = something to buy
+  }
 
   filter.category = { $in: await getCategoryIds(query.category, { onlyActive: !admin }) };
 
@@ -75,6 +99,7 @@ const queryProducts = async (query, { admin = false } = {}) => {
       { name: { $regex: search, $options: 'i' } },
       { brand: { $regex: search, $options: 'i' } },
       { tags: { $regex: search, $options: 'i' } },
+      { 'variants.sku': { $regex: search, $options: 'i' } }, // admins search by SKU
     ];
   }
 
@@ -84,14 +109,16 @@ const queryProducts = async (query, { admin = false } = {}) => {
     filter.brand = { $in: brands.map((b) => new RegExp(`^${escapeRegex(b)}$`, 'i')) };
   }
 
-  // Price filters use finalPrice = what the customer actually pays.
+  // Price filters use minPrice = the cheapest variant the customer can buy ("from ৳850").
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
-    filter.finalPrice = {};
-    if (query.minPrice !== undefined) filter.finalPrice.$gte = Number(query.minPrice);
-    if (query.maxPrice !== undefined) filter.finalPrice.$lte = Number(query.maxPrice);
+    filter.minPrice = { ...filter.minPrice };
+    if (query.minPrice !== undefined) filter.minPrice.$gte = Number(query.minPrice);
+    if (query.maxPrice !== undefined) filter.minPrice.$lte = Number(query.maxPrice);
   }
 
-  if (query.inStock === 'true') filter.stock = { $gt: 0 };
+  // In stock = at least one ACTIVE variant with stock left. $elemMatch makes both
+  // conditions apply to the SAME variant (not "some variant is active, some other has stock").
+  if (query.inStock === 'true') filter.variants = { $elemMatch: { isActive: true, stock: { $gt: 0 } } };
   if (query.featured === 'true') filter.isFeatured = true;
 
   const sort = PRODUCT_SORT_OPTIONS[query.sort] || PRODUCT_SORT_OPTIONS.newest;
@@ -103,7 +130,7 @@ const queryProducts = async (query, { admin = false } = {}) => {
 
   return {
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
-    data: products,
+    data: admin ? products : products.map(toPublicProduct),
   };
 };
 
@@ -111,25 +138,39 @@ const getProducts = (query) => queryProducts(query);
 const getAllProductsForAdmin = (query) => queryProducts(query, { admin: true });
 
 const getProductBySlug = async (slug) => {
-  const product = await Product.findOne({ slug, isActive: true }).populate('category', `${CATEGORY_FIELDS} isActive`);
+  const product = await Product.findOne({ slug, isActive: true, minPrice: { $ne: null } }).populate(
+    'category',
+    `${CATEGORY_FIELDS} isActive`,
+  );
   // Hide products whose category was deactivated too.
   if (!product || !product.category?.isActive) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
-  return product;
+  return toPublicProduct(product);
+};
+
+// Admin edit screen: everything, including inactive variants and the hasBeenOrdered flags.
+const getProductByIdForAdmin = async (id) => {
+  const product = await findProductOr404(id);
+  return product.populate('category', CATEGORY_FIELDS);
 };
 
 const createProduct = async (payload) => {
   await assertCategoryExists(payload.category);
   const slug = await generateUniqueSlug(payload.name);
-  // Duplicate sku -> unique index -> 409 from the error handler.
-  return Product.create({ ...payload, slug });
+  // The model checks options/variants; a SKU used by another product -> unique index -> 409.
+  const product = await Product.create({ ...payload, slug });
+  return product.populate('category', CATEGORY_FIELDS);
 };
 
-// We load the document and call save() (instead of findByIdAndUpdate) so the
-// pre('validate') hook runs: it recomputes finalPrice and checks discount <= price
-// using the MERGED values (e.g. only discountPrice sent, price taken from the DB).
+// All updates load the document, change it, then save(), so the model's pre('validate')
+// hook re-checks every variant rule and recomputes finalPrice / minPrice / maxPrice.
+const saveAndReturn = async (product) => {
+  await product.save();
+  return product.populate('category', CATEGORY_FIELDS);
+};
+
+// Product-level fields only (name, description, category...).
 const updateProduct = async (id, payload) => {
-  const product = await Product.findById(id);
-  if (!product) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
+  const product = await findProductOr404(id);
 
   if (payload.category) await assertCategoryExists(payload.category);
   if (payload.name && payload.name !== product.name) {
@@ -137,16 +178,88 @@ const updateProduct = async (id, payload) => {
   }
 
   product.set(payload);
-  await product.save();
-  return product.populate('category', CATEGORY_FIELDS);
+  return saveAndReturn(product);
 };
 
-// Hard delete. Old orders are safe: they store a snapshot (name, price, image) of each item.
+// Two kinds of change:
+//  1. Same option NAMES, different values (add "XL", remove an unused "XS"): always allowed.
+//     Removing a value that a variant still uses fails in the model ("not one of the Size values").
+//  2. Different option names (add "Colour", rename "Size"): every variant must be rebuilt,
+//     so the new `variants` must be sent — and only while nothing has been ordered.
+const replaceOptions = async (id, { options, variants }) => {
+  const product = await findProductOr404(id);
+  const namesOf = (list) => list.map((o) => o.name.toLowerCase()).join('\u0000');
+  const restructuring = namesOf(product.options) !== namesOf(options);
+
+  if (!restructuring) {
+    if (variants) {
+      throw new AppError(
+        httpStatus.BAD_REQUEST,
+        'Variants can only be replaced when the option names change. Use the variant endpoints instead',
+      );
+    }
+    product.options = options;
+    return saveAndReturn(product);
+  }
+
+  if (hasOrders(product)) {
+    throw new AppError(
+      httpStatus.CONFLICT,
+      'This product has been ordered, so its options can no longer be restructured. You can still add new values',
+    );
+  }
+  if (!variants) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'Changing the option names means rebuilding the variants: send the new variants too');
+  }
+  product.options = options;
+  product.variants = variants;
+  return saveAndReturn(product);
+};
+
+const addVariant = async (id, payload) => {
+  const product = await findProductOr404(id);
+  product.variants.push(payload);
+  return saveAndReturn(product);
+};
+
+const updateVariant = async (id, variantId, payload) => {
+  const product = await findProductOr404(id);
+  const variant = findVariantOr404(product, variantId);
+
+  // Orders point at this variant as "M / Black"; it must stay "M / Black".
+  const valuesChanged = payload.values && payload.values.join('\u0000') !== variant.values.join('\u0000');
+  if (valuesChanged && variant.hasBeenOrdered) {
+    throw new AppError(httpStatus.CONFLICT, 'This variant has been ordered, so its option values cannot change. Add a new variant instead');
+  }
+
+  variant.set(payload);
+  return saveAndReturn(product);
+};
+
+const deleteVariant = async (id, variantId) => {
+  const product = await findProductOr404(id);
+  const variant = findVariantOr404(product, variantId);
+
+  if (variant.hasBeenOrdered) {
+    throw new AppError(httpStatus.CONFLICT, 'This variant has been ordered, so it cannot be deleted. Deactivate it instead');
+  }
+  if (product.variants.length === 1) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'A product needs at least one variant. Delete or deactivate the product instead');
+  }
+
+  variant.deleteOne(); // removes it from the array; saved below
+  return saveAndReturn(product);
+};
+
+// Hard delete — only for products nobody has ordered (orders keep pointing at their product).
+// To hide an ordered product, the admin can PATCH { isActive: false } instead.
 // We also remove the product from everyone's cart so carts don't point at nothing.
-// To just hide a product, the admin can PATCH { isActive: false } instead.
 const deleteProduct = async (id) => {
-  const product = await Product.findByIdAndDelete(id);
-  if (!product) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
+  const product = await findProductOr404(id);
+  if (hasOrders(product)) {
+    throw new AppError(httpStatus.CONFLICT, 'This product has been ordered, so it cannot be deleted. Deactivate it instead');
+  }
+  await product.deleteOne();
   await Cart.updateMany({ 'items.product': id }, { $pull: { items: { product: id } } });
   return null;
 };
@@ -155,7 +268,12 @@ export const ProductServices = {
   getProducts,
   getAllProductsForAdmin,
   getProductBySlug,
+  getProductByIdForAdmin,
   createProduct,
   updateProduct,
+  replaceOptions,
+  addVariant,
+  updateVariant,
+  deleteVariant,
   deleteProduct,
 };

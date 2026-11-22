@@ -8,6 +8,7 @@ import { ProductRoutes } from '../modules/product/product.route.js';
 import { CartRoutes } from '../modules/cart/cart.route.js';
 import { OrderRoutes } from '../modules/order/order.route.js';
 import { PaymentRoutes } from '../modules/payment/payment.route.js';
+import { SettingsRoutes } from '../modules/settings/settings.route.js';
 
 const router = Router();
 
@@ -19,6 +20,7 @@ const moduleRoutes = [
   { path: '/cart', route: CartRoutes },
   { path: '/orders', route: OrderRoutes },
   { path: '/payments', route: PaymentRoutes },
+  { path: '/settings', route: SettingsRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));

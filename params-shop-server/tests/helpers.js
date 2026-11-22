@@ -1,0 +1,38 @@
+// Small helpers shared by all test files.
+import request from 'supertest';
+import app from '../src/app.js';
+import { User } from '../src/modules/user/user.model.js';
+import { USER_ROLE } from '../src/modules/user/user.constant.js';
+import { Category } from '../src/modules/category/category.model.js';
+
+// supertest calls the Express app directly — no real port, no running server needed.
+export const api = () => request(app);
+
+// "Authorization: Bearer <token>" header for protected routes.
+export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
+
+let counter = 0;
+const uniqueEmail = (prefix) => `${prefix}${++counter}@test.com`;
+
+// Registers a customer through the real API and returns { user, accessToken, cookie }.
+export const registerCustomer = async (overrides = {}) => {
+  const body = { name: 'Test Customer', email: uniqueEmail('customer'), password: 'secret123', ...overrides };
+  const res = await api().post('/api/v1/auth/register').send(body).expect(201);
+  return { ...res.body.data, password: body.password, cookie: res.headers['set-cookie'] };
+};
+
+// Admins can't register through the API (role is never accepted from the client),
+// so we create one straight in the database, then log in through the API.
+export const createAdmin = async () => {
+  const email = uniqueEmail('admin');
+  const password = 'admin123';
+  await User.create({ name: 'Test Admin', email, password, role: USER_ROLE.admin });
+  const res = await api().post('/api/v1/auth/login').send({ email, password }).expect(200);
+  return { ...res.body.data, password, cookie: res.headers['set-cookie'] };
+};
+
+// Creates a category straight in the database (category endpoints have their own tests).
+export const createCategory = async (overrides = {}) => {
+  const name = overrides.name ?? `Category ${++counter}`;
+  return Category.create({ name, slug: name.toLowerCase().replace(/\s+/g, '-'), ...overrides });
+};

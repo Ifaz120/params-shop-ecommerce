@@ -7,36 +7,49 @@ import { ProductValidations } from './product.validation.js';
 import { ProductControllers } from './product.controller.js';
 
 const router = Router();
+const admin = auth(USER_ROLE.admin);
 
 // --- Public ---
 router.get('/', validateRequest(ProductValidations.getProductsSchema), ProductControllers.getProducts);
-// "/all" must come BEFORE "/:slug", otherwise Express would treat "all" as a slug.
+// "/all" routes must come BEFORE "/:slug", otherwise Express would treat "all" as a slug.
 router.get(
   '/all',
-  auth(USER_ROLE.admin),
+  admin,
   validateRequest(ProductValidations.getProductsSchema),
   ProductControllers.getAllProductsForAdmin,
 );
+router.get(
+  '/all/:id',
+  admin,
+  validateRequest(ProductValidations.getProductByIdSchema),
+  ProductControllers.getProductByIdForAdmin,
+);
 router.get('/:slug', ProductControllers.getProductBySlug);
 
-// --- Admin only ---
-router.post(
-  '/',
-  auth(USER_ROLE.admin),
-  validateRequest(ProductValidations.createProductSchema),
-  ProductControllers.createProduct,
+// --- Admin only: the product itself ---
+router.post('/', admin, validateRequest(ProductValidations.createProductSchema), ProductControllers.createProduct);
+router.patch('/:id', admin, validateRequest(ProductValidations.updateProductSchema), ProductControllers.updateProduct);
+router.delete('/:id', admin, validateRequest(ProductValidations.deleteProductSchema), ProductControllers.deleteProduct);
+
+// --- Admin only: options and variants ---
+router.put(
+  '/:id/options',
+  admin,
+  validateRequest(ProductValidations.replaceOptionsSchema),
+  ProductControllers.replaceOptions,
 );
+router.post('/:id/variants', admin, validateRequest(ProductValidations.addVariantSchema), ProductControllers.addVariant);
 router.patch(
-  '/:id',
-  auth(USER_ROLE.admin),
-  validateRequest(ProductValidations.updateProductSchema),
-  ProductControllers.updateProduct,
+  '/:id/variants/:variantId',
+  admin,
+  validateRequest(ProductValidations.updateVariantSchema),
+  ProductControllers.updateVariant,
 );
 router.delete(
-  '/:id',
-  auth(USER_ROLE.admin),
-  validateRequest(ProductValidations.deleteProductSchema),
-  ProductControllers.deleteProduct,
+  '/:id/variants/:variantId',
+  admin,
+  validateRequest(ProductValidations.deleteVariantSchema),
+  ProductControllers.deleteVariant,
 );
 
 export const ProductRoutes = router;
