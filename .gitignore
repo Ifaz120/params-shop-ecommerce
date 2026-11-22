@@ -1,0 +1,7 @@
+# Old per-folder repos kept temporarily during the merge
+.old-client/
+.old-server/
+# Secrets & deps (sub-folders also have their own .gitignore)
+.env
+.env.local
+node_modules/
