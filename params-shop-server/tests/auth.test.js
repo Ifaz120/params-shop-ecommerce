@@ -1,76 +1,188 @@
-// Auth module: register, login, refresh-token, logout, change-password.
-import { afterEach, describe, expect, it, vi } from 'vitest';
+// Auth module: Google sign-in (customers), password login (admins), refresh-token, logout, change-password.
+import { OAuth2Client } from 'google-auth-library';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import config from '../src/config/index.js';
+import { createAuthTokens } from '../src/modules/auth/auth.utils.js';
 import { User } from '../src/modules/user/user.model.js';
-import { api, bearer, createAdmin, registerCustomer } from './helpers.js';
+import { api, bearer, createAdmin, signInCustomer } from './helpers.js';
 
 const AUTH = '/api/v1/auth';
 
-describe('POST /auth/register', () => {
-  it('creates a customer, returns an access token and sets the refresh cookie', async () => {
-    const res = await api()
-      .post(`${AUTH}/register`)
-      .send({ name: 'Ifaz', email: 'IFAZ@Example.com', password: 'secret123' })
-      .expect(201);
+// We can't make real Google tokens in a test, so Google's check is replaced:
+// googleSays(profile) = "this credential is genuine and belongs to profile".
+const verify = vi.spyOn(OAuth2Client.prototype, 'verifyIdToken');
+const profile = (overrides = {}) => ({
+  sub: 'google-123', email: 'rahim@gmail.com', email_verified: true, name: 'Rahim Uddin',
+  picture: 'https://lh3.googleusercontent.com/a/photo', ...overrides,
+});
+const googleSays = (data) => verify.mockResolvedValue({ getPayload: () => data });
+const google = (body = { credential: 'signed-by-google' }) => api().post(`${AUTH}/google`).send(body);
 
-    expect(res.body.success).toBe(true);
+beforeEach(() => {
+  config.googleClientId = 'test-client-id';
+  verify.mockReset();
+});
+
+// An account from before customers moved to Google: it has a password and no googleId.
+const createPasswordCustomer = (email = 'rahim@gmail.com') =>
+  User.create({ name: 'Old Account', email, password: 'secret123' });
+
+describe('POST /auth/google', () => {
+  it('creates a customer on first sign-in and sets the refresh cookie', async () => {
+    googleSays(profile({ email: 'Rahim@Gmail.com' }));
+    const res = await google().expect(200);
+
     expect(res.body.data.accessToken).toEqual(expect.any(String));
-    expect(res.body.data.user).toMatchObject({ name: 'Ifaz', email: 'ifaz@example.com', role: 'customer' });
-    expect(res.body.data.user.password).toBeUndefined(); // never leaks the hash
+    expect(res.body.data.user).toMatchObject({ name: 'Rahim Uddin', email: 'rahim@gmail.com', role: 'customer' });
+    expect(res.body.data.user.googleId).toBeUndefined();
     expect(res.headers['set-cookie'][0]).toMatch(/^refreshToken=.+HttpOnly/);
+    await api().get('/api/v1/users/me').set(bearer(res.body.data.accessToken)).expect(200);
   });
 
-  it('ignores a role sent by the client (no self-made admins)', async () => {
-    const res = await api()
-      .post(`${AUTH}/register`)
-      .send({ name: 'Sneaky', email: 'sneaky@test.com', password: 'secret123', role: 'admin' })
-      .expect(201);
-
-    expect(res.body.data.user.role).toBe('customer');
+  it('checks the credential against our own client ID', async () => {
+    googleSays(profile());
+    await google().expect(200);
+    expect(verify).toHaveBeenCalledWith({ idToken: 'signed-by-google', audience: 'test-client-id' });
   });
 
-  it('rejects an email that is already registered', async () => {
-    const { user } = await registerCustomer();
-    const res = await api()
-      .post(`${AUTH}/register`)
-      .send({ name: 'Again', email: user.email, password: 'secret123' })
-      .expect(409);
+  it('signs the same person into the same account, even if their email changes', async () => {
+    googleSays(profile());
+    const first = await google().expect(200);
+    googleSays(profile({ email: 'new-address@gmail.com' }));
+    const second = await google().expect(200);
 
-    expect(res.body.message).toBe('Email is already registered');
+    expect(second.body.data.user._id).toBe(first.body.data.user._id);
+    expect(await User.countDocuments()).toBe(1);
   });
 
-  it('returns every validation problem in errorSources', async () => {
-    const res = await api().post(`${AUTH}/register`).send({ name: 'A', email: 'not-an-email', password: '1' }).expect(400);
+  it('ignores a role or email sent by the client', async () => {
+    googleSays(profile());
+    const res = await google({ credential: 'x', role: 'admin', email: 'someone@else.com' }).expect(200);
+    expect(res.body.data.user).toMatchObject({ role: 'customer', email: 'rahim@gmail.com' });
+  });
 
-    expect(res.body.success).toBe(false);
-    const paths = res.body.errorSources.map((e) => e.path);
-    expect(paths).toEqual(expect.arrayContaining(['name', 'email', 'password']));
+  it('rejects a credential Google does not accept', async () => {
+    verify.mockRejectedValue(new Error('Wrong recipient'));
+    await google().expect(401);
+    expect(await User.countDocuments()).toBe(0);
+  });
+
+  it('rejects an unverified Google email', async () => {
+    googleSays(profile({ email_verified: false }));
+    await google().expect(401);
+    expect(await User.countDocuments()).toBe(0);
+  });
+
+  it('requires a credential', async () => {
+    await google({}).expect(400);
+  });
+
+  it('says so when the server has no client ID', async () => {
+    config.googleClientId = undefined;
+    await google().expect(503);
+  });
+
+  it('refuses a blocked customer', async () => {
+    googleSays(profile());
+    await google().expect(200);
+    await User.updateOne({ email: 'rahim@gmail.com' }, { isBlocked: true });
+    const res = await google().expect(403);
+    expect(res.body.message).toBe('Your account is blocked');
+  });
+
+  it('never signs in an admin, and leaves the admin password alone', async () => {
+    const { user, password } = await createAdmin();
+    googleSays(profile({ email: user.email, hd: 'test.com' }));
+    await google().expect(403);
+
+    await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(200);
+  });
+
+  it('refuses an admin even if the account has a Google ID', async () => {
+    await User.create({ name: 'Boss', email: 'rahim@gmail.com', googleId: 'google-123', role: 'admin' });
+    googleSays(profile());
+    await google().expect(403);
+  });
+
+  describe('an existing password account with the same email', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it('is taken over: old password removed and old sessions ended', async () => {
+      const old = await createPasswordCustomer();
+      const stranger = await signInCustomerFor(old);
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(Date.now() + 5_000); // tokens count in whole seconds
+
+      googleSays(profile());
+      const res = await google().expect(200);
+
+      expect(res.body.data.user._id).toBe(old._id.toString());
+      const saved = await User.findById(old._id).select('+password');
+      expect(saved.password).toBeUndefined();
+      expect(saved.googleId).toBe('google-123');
+      await api().get('/api/v1/users/me').set(bearer(stranger.accessToken)).expect(401);
+      await api().post(`${AUTH}/refresh-token`).set('Cookie', stranger.cookie).expect(401);
+      await api().get('/api/v1/users/me').set(bearer(res.body.data.accessToken)).expect(200);
+    });
+
+    it('is not taken over when Google does not control that email', async () => {
+      await createPasswordCustomer('rahim@company.com');
+      googleSays(profile({ email: 'rahim@company.com' })); // no "hd": not a Workspace address
+      await google().expect(409);
+    });
+
+    it('is not handed to a second Google account', async () => {
+      googleSays(profile());
+      await google().expect(200);
+      googleSays(profile({ sub: 'google-999' }));
+      await google().expect(409);
+    });
   });
 });
 
-describe('POST /auth/login', () => {
-  it('logs in with the right password', async () => {
-    const { user, password } = await registerCustomer();
-    const res = await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(200);
+const signInCustomerFor = async (user) => {
+  const { accessToken, refreshToken } = createAuthTokens(user);
+  return { accessToken, cookie: `refreshToken=${refreshToken}` };
+};
 
-    expect(res.body.data.accessToken).toEqual(expect.any(String));
+describe('POST /auth/login (admins only)', () => {
+  it('logs an admin in', async () => {
+    const { user, password } = await createAdmin();
+    const res = await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(200);
     expect(res.headers['set-cookie'][0]).toMatch(/^refreshToken=/);
   });
 
-  it('gives the same message for a wrong password and an unknown email', async () => {
-    const { user } = await registerCustomer();
-    const wrongPassword = await api().post(`${AUTH}/login`).send({ email: user.email, password: 'nope123' }).expect(401);
-    const unknownEmail = await api().post(`${AUTH}/login`).send({ email: 'ghost@test.com', password: 'nope123' }).expect(401);
+  it('gives the same message for a wrong password, an unknown email and a customer', async () => {
+    const { user } = await createAdmin();
+    const customer = await createPasswordCustomer();
 
-    expect(wrongPassword.body.message).toBe('Invalid email or password');
-    expect(unknownEmail.body.message).toBe(wrongPassword.body.message);
+    for (const body of [
+      { email: user.email, password: 'nope123' },
+      { email: 'ghost@test.com', password: 'nope123' },
+      { email: customer.email, password: 'secret123' }, // right password, but not an admin
+    ]) {
+      const res = await api().post(`${AUTH}/login`).send(body).expect(401);
+      expect(res.body.message).toBe('Invalid email or password');
+    }
   });
 
-  it('refuses a blocked user', async () => {
-    const { user, password } = await registerCustomer();
+  it('refuses a blocked admin', async () => {
+    const { user, password } = await createAdmin();
     await User.updateOne({ _id: user._id }, { isBlocked: true });
+    await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(403);
+  });
 
-    const res = await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(403);
-    expect(res.body.message).toBe('Your account is blocked');
+  it('has no password registration any more', async () => {
+    await api().post(`${AUTH}/register`).send({ name: 'A B', email: 'a@b.com', password: 'secret123' }).expect(404);
+  });
+});
+
+describe('admin role changes', () => {
+  it('cannot make an admin out of an account without a password', async () => {
+    const admin = await createAdmin();
+    const { user } = await signInCustomer();
+    await api().patch(`/api/v1/users/${user._id}`).set(bearer(admin.accessToken)).send({ role: 'admin' }).expect(409);
+    expect((await User.findById(user._id)).role).toBe('customer');
   });
 });
 
@@ -84,13 +196,13 @@ describe('protected routes (auth middleware)', () => {
   });
 
   it('accepts a valid token', async () => {
-    const { user, accessToken } = await registerCustomer();
+    const { user, accessToken } = await signInCustomer();
     const res = await api().get('/api/v1/users/me').set(bearer(accessToken)).expect(200);
     expect(res.body.data.email).toBe(user.email);
   });
 
   it('keeps customers out of admin-only routes, lets admins in', async () => {
-    const customer = await registerCustomer();
+    const customer = await signInCustomer();
     const admin = await createAdmin();
 
     await api().get('/api/v1/users').set(bearer(customer.accessToken)).expect(403);
@@ -100,7 +212,7 @@ describe('protected routes (auth middleware)', () => {
 
 describe('POST /auth/refresh-token', () => {
   it('gives a new access token when the refresh cookie is valid', async () => {
-    const { cookie } = await registerCustomer();
+    const { cookie } = await signInCustomer();
     const res = await api().post(`${AUTH}/refresh-token`).set('Cookie', cookie).expect(200);
     expect(res.body.data.accessToken).toEqual(expect.any(String));
   });
@@ -124,8 +236,17 @@ describe('POST /auth/logout', () => {
 describe('PATCH /auth/change-password', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('is for admins only', async () => {
+    const { accessToken } = await signInCustomer();
+    await api()
+      .patch(`${AUTH}/change-password`)
+      .set(bearer(accessToken))
+      .send({ oldPassword: 'anything', newPassword: 'newsecret1' })
+      .expect(403);
+  });
+
   it('refuses a wrong old password', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await createAdmin();
     await api()
       .patch(`${AUTH}/change-password`)
       .set(bearer(accessToken))
@@ -134,7 +255,7 @@ describe('PATCH /auth/change-password', () => {
   });
 
   it('changes the password and invalidates tokens issued before the change', async () => {
-    const { user, password, accessToken: oldToken, cookie: oldCookie } = await registerCustomer();
+    const { user, password, accessToken: oldToken, cookie: oldCookie } = await createAdmin();
 
     // Tokens store their issue time in whole seconds. Move the clock forward so the
     // password change clearly happens AFTER the old tokens were issued.

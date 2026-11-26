@@ -3,7 +3,12 @@ import { status as httpStatus } from 'http-status';
 import config from '../../config/index.js';
 import AppError from '../../errors/AppError.js';
 import { User } from '../user/user.model.js';
+import { USER_ROLE } from '../user/user.constant.js';
+import { verifyGoogleCredential } from './auth.google.js';
 import { createAuthTokens, createToken, verifyToken, isTokenIssuedBeforePasswordChange } from './auth.utils.js';
+
+const adminUsesPassword = () =>
+  new AppError(httpStatus.FORBIDDEN, 'Admins log in with email and password');
 
 // Shared checks: does the user exist, and are they allowed in?
 const assertUserCanLogin = (user) => {
@@ -11,27 +16,58 @@ const assertUserCanLogin = (user) => {
   if (user.isBlocked) throw new AppError(httpStatus.FORBIDDEN, 'Your account is blocked');
 };
 
-const register = async (payload) => {
-  const exists = await User.exists({ email: payload.email });
-  if (exists) throw new AppError(httpStatus.CONFLICT, 'Email is already registered');
+// Customers. The first sign-in creates the account, so there is no separate "register".
+const googleSignIn = async (credential) => {
+  const profile = await verifyGoogleCredential(credential);
+  if (!profile?.email || !profile.email_verified) {
+    throw new AppError(httpStatus.UNAUTHORIZED, 'Your Google email is not verified');
+  }
+  const email = profile.email.toLowerCase();
 
-  // role is NOT taken from the client -> everyone who registers is a customer.
-  const user = await User.create({
-    name: payload.name,
-    email: payload.email,
-    password: payload.password, // hashed by the pre('save') hook in user.model.js
-  });
+  let user = await User.findOne({ googleId: profile.sub });
+  if (!user) {
+    const existing = await User.findOne({ email });
+    user = existing
+      ? await linkGoogleAccount(existing, profile)
+      : // role is never taken from outside -> a new account is always a customer.
+        await User.create({
+          name: profile.name?.trim() || email.split('@')[0],
+          email,
+          googleId: profile.sub,
+          avatar: profile.picture,
+        });
+  }
 
-  return { user, ...createAuthTokens(user) }; // log them in right away
+  assertUserCanLogin(user);
+  if (user.role === USER_ROLE.admin) throw adminUsesPassword();
+
+  return { user, ...createAuthTokens(user) };
 };
 
+// An account with this email already exists (made back when customers had passwords).
+const linkGoogleAccount = async (user, profile) => {
+  if (user.role === USER_ROLE.admin) throw adminUsesPassword();
+
+  // Google only controls the mailbox for Gmail and Google Workspace ("hd") addresses.
+  const googleOwnsEmail = user.email.endsWith('@gmail.com') || Boolean(profile.hd);
+  if (!googleOwnsEmail || user.googleId) {
+    throw new AppError(httpStatus.CONFLICT, 'This email belongs to another account. Please contact us.');
+  }
+
+  // We never verified emails, so someone else may have made this account with the owner's address.
+  // Remove that password and end every existing session: only the Google owner gets in from now on.
+  user.googleId = profile.sub;
+  user.password = undefined;
+  user.passwordChangedAt = new Date(Date.now() - 1000);
+  return user.save();
+};
+
+// Admins only. Same message for every failure, so nobody can find out which emails exist.
 const login = async ({ email, password }) => {
   // password has select:false in the schema, so we must ask for it explicitly.
   const user = await User.findOne({ email }).select('+password');
 
-  // Same message for "no such email" and "wrong password" so attackers can't
-  // find out which emails are registered.
-  if (!user || !(await user.isPasswordMatched(password))) {
+  if (!user || user.role !== USER_ROLE.admin || !(await user.isPasswordMatched(password))) {
     throw new AppError(httpStatus.UNAUTHORIZED, 'Invalid email or password');
   }
   assertUserCanLogin(user);
@@ -75,4 +111,4 @@ const changePassword = async (userId, { oldPassword, newPassword }) => {
   return createAuthTokens(user); // old tokens are now invalid; give fresh ones
 };
 
-export const AuthServices = { register, login, refreshToken, changePassword };
+export const AuthServices = { googleSignIn, login, refreshToken, changePassword };

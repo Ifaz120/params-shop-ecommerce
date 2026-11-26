@@ -18,7 +18,9 @@ const userSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true, select: false }, // never returned unless asked for
+    // Only admins have a password. Customers sign in with Google and have a googleId instead.
+    password: { type: String, select: false }, // never returned unless asked for
+    googleId: { type: String, unique: true, sparse: true }, // Google's permanent id for the account ("sub")
     role: { type: String, enum: USER_ROLES, default: USER_ROLE.customer },
     phone: { type: String, trim: true },
     avatar: { type: String },
@@ -32,19 +34,20 @@ const userSchema = new Schema(
 
 // Hash the password before saving (only when it was set or changed).
 userSchema.pre('save', async function () {
-  if (!this.isModified('password')) return;
+  if (!this.isModified('password') || !this.password) return;
   this.password = await bcrypt.hash(this.password, config.bcryptSaltRounds);
 });
 
 // Instance method: await user.isPasswordMatched('plain-text')
-userSchema.methods.isPasswordMatched = function (plainPassword) {
-  return bcrypt.compare(plainPassword, this.password);
+userSchema.methods.isPasswordMatched = async function (plainPassword) {
+  return Boolean(this.password) && bcrypt.compare(plainPassword, this.password);
 };
 
 // Strip sensitive fields whenever a user is sent as JSON.
 userSchema.set('toJSON', {
   transform: (doc, ret) => {
     delete ret.password;
+    delete ret.googleId;
     delete ret.__v;
     return ret;
   },

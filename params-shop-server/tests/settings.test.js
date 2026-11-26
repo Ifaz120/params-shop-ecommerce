@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { StoreSettings } from '../src/modules/settings/settings.model.js';
 import toDotPaths from '../src/utils/toDotPaths.js';
-import { api, bearer, createAdmin, registerCustomer } from './helpers.js';
+import { api, bearer, createAdmin, signInCustomer } from './helpers.js';
 
 const SETTINGS = '/api/v1/settings';
 
@@ -45,7 +45,7 @@ describe('GET /settings/admin', () => {
   });
 
   it('is closed to customers and anonymous visitors', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await signInCustomer();
     await api().get(`${SETTINGS}/admin`).set(bearer(accessToken)).expect(403);
     await api().get(`${SETTINGS}/admin`).expect(401);
   });
@@ -53,7 +53,7 @@ describe('GET /settings/admin', () => {
 
 describe('PATCH /settings', () => {
   it('is admin only', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await signInCustomer();
     await api().patch(SETTINGS).set(bearer(accessToken)).send({ storeName: 'Hacked' }).expect(403);
     await api().patch(SETTINGS).send({ storeName: 'Hacked' }).expect(401);
   });

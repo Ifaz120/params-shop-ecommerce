@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Product } from '../src/modules/product/product.model.js';
 import { Cart } from '../src/modules/cart/cart.model.js';
-import { api, bearer, createAdmin, createCategory, registerCustomer } from './helpers.js';
+import { api, bearer, createAdmin, createCategory, signInCustomer } from './helpers.js';
 
 const PRODUCTS = '/api/v1/products';
 
@@ -87,7 +87,7 @@ describe('POST /products — create', () => {
   });
 
   it('is admin only', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await signInCustomer();
     await api().post(PRODUCTS).set(bearer(accessToken)).send(simpleProduct()).expect(403);
   });
 
@@ -340,7 +340,7 @@ describe('PUT /products/:id/options', () => {
 describe('DELETE /products/:id', () => {
   it('deletes an unordered product and removes it from carts', async () => {
     const product = await createOk(simpleProduct());
-    const { user } = await registerCustomer();
+    const { user } = await signInCustomer();
     await Cart.create({ user: user._id, items: [{ product: product._id, variant: product.variants[0]._id, quantity: 1 }] });
 
     await asAdmin('delete', `/${product._id}`).expect(200);

@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import AuthForm from '@/components/auth/AuthForm';
+import CustomerLogin from '@/components/auth/CustomerLogin';
 
-export const metadata: Metadata = { title: 'Log in' };
+export const metadata: Metadata = { title: 'Sign in' };
 
-// <Suspense>: the form reads ?next= from the URL, which is only known at request time.
+// <Suspense>: the page reads ?next= from the URL, which is only known at request time.
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="skeleton mx-auto h-96 max-w-md rounded-3xl" />}>
-      <AuthForm mode="login" />
+    <Suspense fallback={<div className="skeleton mx-auto h-72 max-w-md rounded-3xl" />}>
+      <CustomerLogin />
     </Suspense>
   );
 }

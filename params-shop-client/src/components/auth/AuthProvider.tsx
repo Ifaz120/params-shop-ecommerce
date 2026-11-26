@@ -11,8 +11,8 @@ type AuthState =
   | { status: 'authenticated'; user: User };
 
 type Auth = AuthState & {
-  logIn: (email: string, password: string) => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  signInWithGoogle: (credential: string) => Promise<void>; // customers
+  logIn: (email: string, password: string) => Promise<void>; // admins
   logOut: () => Promise<void>;
 };
 
@@ -36,9 +36,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const actions = useMemo(
     () => ({
+      signInWithGoogle: async (credential: string) => setState(signedIn(await session.signInWithGoogle(credential))),
       logIn: async (email: string, password: string) => setState(signedIn(await session.logIn(email, password))),
-      register: async (name: string, email: string, password: string) =>
-        setState(signedIn(await session.register(name, email, password))),
       logOut: async () => {
         await session.logOut();
         setState(guest);

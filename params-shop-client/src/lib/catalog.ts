@@ -20,7 +20,7 @@ export type ProductPreview = {
   soldOut: boolean;
 };
 
-const COLOUR_HEX: Record<string, string> = {
+export const COLOUR_HEX: Record<string, string> = {
   black: '#232838',
   white: '#ffffff',
   brown: '#8a5a3b',
@@ -49,10 +49,21 @@ export const ART_FILL: Record<ArtKind, string> = {
   bag: '#4b5a86',
 };
 
-const artFor = (name: string, categorySlug: string): ArtKind => {
+// Without a category (the cart doesn't send one), the name has to be enough.
+const ART_BY_NAME: [RegExp, ArtKind][] = [
+  [/backpack/i, 'backpack'],
+  [/wallet/i, 'wallet'],
+  [/panjabi/i, 'panjabi'],
+  [/t-?shirt|polo/i, 'tshirt'],
+  [/shoe|sneaker|sandal/i, 'sneaker'],
+  [/watch/i, 'watch'],
+];
+
+export const artFor = (name: string, categorySlug?: string): ArtKind => {
   if (/backpack/i.test(name)) return 'backpack';
   if (/wallet/i.test(name)) return 'wallet';
-  return ART_BY_CATEGORY[categorySlug] ?? 'bag';
+  if (categorySlug) return ART_BY_CATEGORY[categorySlug] ?? 'bag';
+  return ART_BY_NAME.find(([pattern]) => pattern.test(name))?.[1] ?? 'bag';
 };
 
 export const toPreview = (product: Product): ProductPreview => {

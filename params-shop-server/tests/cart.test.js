@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { Product } from '../src/modules/product/product.model.js';
 import { Category } from '../src/modules/category/category.model.js';
 import { Cart } from '../src/modules/cart/cart.model.js';
-import { api, bearer, createProduct, registerCustomer } from './helpers.js';
+import { api, bearer, createProduct, signInCustomer } from './helpers.js';
 
 const CART = '/api/v1/cart';
 
@@ -14,7 +14,7 @@ let medium; // M / Black — 750 (on sale), stock 2
 let large; // L / White — 1000, stock 0
 
 beforeEach(async () => {
-  ({ accessToken: token } = await registerCustomer());
+  ({ accessToken: token } = await signInCustomer());
   product = await createProduct();
   [small, medium, large] = product.variants;
 });
@@ -204,7 +204,7 @@ describe('DELETE /cart/items/:variantId and DELETE /cart', () => {
 describe('each customer has their own cart', () => {
   it('does not show one customer’s items to another', async () => {
     await add(small, 1).expect(200);
-    const other = await registerCustomer();
+    const other = await signInCustomer();
     const res = await api().get(CART).set(bearer(other.accessToken)).expect(200);
     expect(res.body.data.items).toEqual([]);
   });

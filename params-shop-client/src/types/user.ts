@@ -8,5 +8,5 @@ export type User = {
   avatar?: string;
 };
 
-// POST /auth/login and /auth/register
+// POST /auth/google and /auth/login
 export type AuthResult = { user: User; accessToken: string };

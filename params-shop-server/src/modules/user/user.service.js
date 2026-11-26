@@ -2,6 +2,7 @@
 import { status as httpStatus } from 'http-status';
 import AppError from '../../errors/AppError.js';
 import { User } from './user.model.js';
+import { USER_ROLE } from './user.constant.js';
 
 const getMe = async (userId) => User.findById(userId);
 
@@ -70,6 +71,12 @@ const getAllUsers = async (query) => {
 const adminUpdateUser = async (currentAdminId, targetUserId, payload) => {
   if (currentAdminId.toString() === targetUserId) {
     throw new AppError(httpStatus.BAD_REQUEST, 'You cannot change your own role or status');
+  }
+
+  // Admins log in with a password. A Google customer has none, so as an admin they could never get in.
+  if (payload.role === USER_ROLE.admin && !(await User.exists({ _id: targetUserId, password: { $exists: true } }))) {
+    const exists = await User.exists({ _id: targetUserId, isDeleted: false });
+    if (exists) throw new AppError(httpStatus.CONFLICT, 'This account has no password, so it cannot be made an admin');
   }
 
   const user = await User.findOneAndUpdate({ _id: targetUserId, isDeleted: false }, payload, {

@@ -3,6 +3,7 @@ import request from 'supertest';
 import app from '../src/app.js';
 import { User } from '../src/modules/user/user.model.js';
 import { USER_ROLE } from '../src/modules/user/user.constant.js';
+import { createAuthTokens } from '../src/modules/auth/auth.utils.js';
 import { Category } from '../src/modules/category/category.model.js';
 import { Product } from '../src/modules/product/product.model.js';
 
@@ -15,11 +16,13 @@ export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
 let counter = 0;
 const uniqueEmail = (prefix) => `${prefix}${++counter}@test.com`;
 
-// Registers a customer through the real API and returns { user, accessToken, cookie }.
-export const registerCustomer = async (overrides = {}) => {
-  const body = { name: 'Test Customer', email: uniqueEmail('customer'), password: 'secret123', ...overrides };
-  const res = await api().post('/api/v1/auth/register').send(body).expect(201);
-  return { ...res.body.data, password: body.password, cookie: res.headers['set-cookie'] };
+// A signed-in customer, without going through Google (auth.test.js covers that).
+// Returns { user, accessToken, cookie }.
+export const signInCustomer = async (overrides = {}) => {
+  const email = uniqueEmail('customer');
+  const user = await User.create({ name: 'Test Customer', email, googleId: `google-${email}`, ...overrides });
+  const { accessToken, refreshToken } = createAuthTokens(user);
+  return { user: user.toJSON({ flattenObjectIds: true }), accessToken, cookie: [`refreshToken=${refreshToken}`] };
 };
 
 // Admins can't register through the API (role is never accepted from the client),

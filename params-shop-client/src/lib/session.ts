@@ -67,10 +67,11 @@ const startSession = async (path: string, body: object) => {
   return data.user;
 };
 
-export const logIn = (email: string, password: string) => startSession('/auth/login', { email, password });
+// Customers: `credential` is the token the Google button hands us; the server verifies it.
+export const signInWithGoogle = (credential: string) => startSession('/auth/google', { credential });
 
-export const register = (name: string, email: string, password: string) =>
-  startSession('/auth/register', { name, email, password });
+// Admins only.
+export const logIn = (email: string, password: string) => startSession('/auth/login', { email, password });
 
 // Only the server can delete the cookie, so if this request fails we are still logged in.
 export const logOut = async () => {

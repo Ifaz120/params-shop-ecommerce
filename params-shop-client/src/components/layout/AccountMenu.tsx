@@ -1,11 +1,11 @@
 'use client';
-// The right end of the navbar: "Login" for visitors, your name and a small menu once logged in.
+// The right end of the navbar: "Sign in" for visitors, your name and a small menu once logged in.
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { UserIcon } from '@/components/icons';
-import { authHref, safeNext } from '@/lib/redirect';
+import { loginHref, safeNext } from '@/lib/redirect';
 
 export default function AccountMenu() {
   const { status, user, logOut } = useAuth();
@@ -36,14 +36,14 @@ export default function AccountMenu() {
   if (status === 'loading') return <AccountPlaceholder />;
 
   if (status === 'guest') {
-    // On the login/register pages keep the ?next= that is already there.
-    const here = pathname === '/login' || pathname === '/register'
+    // On the login pages keep the ?next= that is already there.
+    const here = pathname === '/login' || pathname === '/admin/login'
       ? safeNext(new URLSearchParams(search).get('next'))
       : safeNext(search ? `${pathname}?${search}` : pathname);
     return (
-      <Link href={authHref('/login', here)} className="btn btn-ghost btn-sm gap-2">
+      <Link href={loginHref(here)} className="btn btn-ghost btn-sm gap-2">
         <UserIcon />
-        <span className="hidden sm:inline">Login</span>
+        <span className="hidden sm:inline">Sign in</span>
       </Link>
     );
   }

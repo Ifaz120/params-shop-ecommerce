@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Category } from '../src/modules/category/category.model.js';
 import { Product } from '../src/modules/product/product.model.js';
-import { api, bearer, createAdmin, createProduct, registerCustomer } from './helpers.js';
+import { api, bearer, createAdmin, createProduct, signInCustomer } from './helpers.js';
 
 const CATEGORIES = '/api/v1/categories';
 
@@ -32,7 +32,7 @@ describe('create / update / delete', () => {
   });
 
   it('is admin only', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await signInCustomer();
     await api().post(CATEGORIES).set(bearer(accessToken)).send({ name: 'Men' }).expect(403);
   });
 
@@ -159,7 +159,7 @@ describe('hiding a category hides its whole branch', () => {
   });
 
   it('stops the products being added to a cart, and flags them in existing carts', async () => {
-    const { accessToken } = await registerCustomer();
+    const { accessToken } = await signInCustomer();
     const add = () =>
       api()
         .post('/api/v1/cart/items')

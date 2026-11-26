@@ -6,13 +6,12 @@ export const safeNext = (next: string | null) => {
   try {
     const url = new URL(next, base);
     const path = url.pathname + url.search + url.hash;
-    const isAuthPage = url.pathname === '/login' || url.pathname === '/register';
+    const isAuthPage = url.pathname === '/login' || url.pathname === '/admin/login';
     return url.origin === base && !path.startsWith('//') && !isAuthPage ? path : '/';
   } catch {
     return '/';
   }
 };
 
-// The login / register link that brings the visitor back to `next` afterwards.
-export const authHref = (page: '/login' | '/register', next: string) =>
-  next === '/' ? page : `${page}?next=${encodeURIComponent(next)}`;
+// The login link that brings the visitor back to `next` afterwards.
+export const loginHref = (next: string) => (next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`);

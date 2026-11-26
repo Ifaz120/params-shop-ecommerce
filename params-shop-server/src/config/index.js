@@ -15,6 +15,8 @@ export default {
   // 'lax' works because the browser talks to the Next.js domain only (it proxies /api/* to us), so the
   // cookie is first-party. Use 'none' only if the browser calls this API directly from another domain.
   cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
+  // OAuth Client ID from Google Cloud Console (not a secret). Customers sign in with Google.
+  googleClientId: process.env.GOOGLE_CLIENT_ID,
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET,

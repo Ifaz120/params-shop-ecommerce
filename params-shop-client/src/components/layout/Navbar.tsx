@@ -1,9 +1,10 @@
 // SERVER component (no 'use client'): it's just links, so it renders to plain HTML
-// and ships no JavaScript. Only ThemeToggle and AccountMenu inside it run in the browser.
+// and ships no JavaScript. Only ThemeToggle, CartLink and AccountMenu inside it run in the browser.
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { siteConfig } from '@/config/site';
-import { CartIcon, MenuIcon } from '@/components/icons';
+import CartLink from '@/components/cart/CartLink';
+import { MenuIcon } from '@/components/icons';
 import AccountMenu, { AccountPlaceholder } from './AccountMenu';
 import ThemeToggle from './ThemeToggle';
 
@@ -44,10 +45,7 @@ export default function Navbar() {
 
         <div className="navbar-end gap-1 max-md:w-auto">
           <ThemeToggle />
-          {/* The cart count comes in the cart step */}
-          <Link href="/cart" className="btn btn-ghost btn-circle" aria-label="Cart">
-            <CartIcon />
-          </Link>
+          <CartLink />
           <Suspense fallback={<AccountPlaceholder />}>
             <AccountMenu />
           </Suspense>

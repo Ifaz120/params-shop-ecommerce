@@ -5,7 +5,7 @@ import { Product } from '../src/modules/product/product.model.js';
 import { Order } from '../src/modules/order/order.model.js';
 import { Cart } from '../src/modules/cart/cart.model.js';
 import { StoreSettings } from '../src/modules/settings/settings.model.js';
-import { api, bearer, createAdmin, createProduct, registerCustomer } from './helpers.js';
+import { api, bearer, createAdmin, createProduct, signInCustomer } from './helpers.js';
 
 const ORDERS = '/api/v1/orders';
 
@@ -16,7 +16,7 @@ let small; // S / Black — 900, stock 5
 let medium; // M / Black — 750 (sale), stock 2
 
 beforeEach(async () => {
-  customer = await registerCustomer();
+  customer = await signInCustomer();
   admin = await createAdmin();
   product = await createProduct();
   [small, medium] = product.variants;
@@ -151,7 +151,7 @@ describe('POST /orders — checkout', () => {
 
   it('lets only one of two customers buy the last items, and gives back partial stock', async () => {
     // A wants S×1 + M×2, B wants M×2. Only 2 M exist, so exactly one of them can win.
-    const other = await registerCustomer();
+    const other = await signInCustomer();
     await addToCart(customer.accessToken, small, 1);
     await addToCart(customer.accessToken, medium, 2);
     await addToCart(other.accessToken, medium, 2);
@@ -168,7 +168,7 @@ describe('POST /orders — checkout', () => {
 
   it('gives every order a different number, even at the same moment', async () => {
     await Product.updateOne({ _id: product._id, 'variants._id': small._id }, { $set: { 'variants.$.stock': 100 } });
-    const customers = await Promise.all(Array.from({ length: 5 }, () => registerCustomer()));
+    const customers = await Promise.all(Array.from({ length: 5 }, () => signInCustomer()));
     for (const c of customers) await addToCart(c.accessToken, small, 1);
 
     const results = await Promise.all(customers.map((c) => checkout(c.accessToken).expect(201)));
@@ -181,7 +181,7 @@ describe('reading orders', () => {
   it('lists my orders newest first, only mine', async () => {
     const first = await placeOrder();
     const second = await placeOrder();
-    const other = await registerCustomer();
+    const other = await signInCustomer();
     await placeOrder(other.accessToken);
 
     const res = await api().get(`${ORDERS}/my-orders`).set(bearer(customer.accessToken)).expect(200);
@@ -190,7 +190,7 @@ describe('reading orders', () => {
 
   it("hides another customer's order (404) but shows admins everything", async () => {
     const order = await placeOrder();
-    const other = await registerCustomer();
+    const other = await signInCustomer();
     await api().get(`${ORDERS}/${order._id}`).set(bearer(other.accessToken)).expect(404);
 
     const res = await api().get(`${ORDERS}/${order._id}`).set(bearer(admin.accessToken)).expect(200);

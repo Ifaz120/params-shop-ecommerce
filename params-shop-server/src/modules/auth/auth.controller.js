@@ -1,17 +1,12 @@
 // CONTROLLER = reads req, calls the service, sends the response with sendResponse().
-import { status as httpStatus } from 'http-status';
 import sendResponse from '../../utils/sendResponse.js';
 import { AuthServices } from './auth.service.js';
 import { refreshCookieOptions } from './auth.utils.js';
 
-const register = async (req, res) => {
-  const { user, accessToken, refreshToken } = await AuthServices.register(req.body);
+const googleSignIn = async (req, res) => {
+  const { user, accessToken, refreshToken } = await AuthServices.googleSignIn(req.body.credential);
   res.cookie('refreshToken', refreshToken, refreshCookieOptions);
-  sendResponse(res, {
-    statusCode: httpStatus.CREATED,
-    message: 'Account created successfully',
-    data: { user, accessToken },
-  });
+  sendResponse(res, { message: 'Signed in with Google', data: { user, accessToken } });
 };
 
 const login = async (req, res) => {
@@ -38,4 +33,4 @@ const changePassword = async (req, res) => {
   sendResponse(res, { message: 'Password changed successfully', data: { accessToken } });
 };
 
-export const AuthControllers = { register, login, refreshToken, logout, changePassword };
+export const AuthControllers = { googleSignIn, login, refreshToken, logout, changePassword };

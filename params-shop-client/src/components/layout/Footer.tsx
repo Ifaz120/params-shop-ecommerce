@@ -21,8 +21,7 @@ export default function Footer() {
         </nav>
         <nav>
           <h6 className="footer-title">Account</h6>
-          <Link href="/login" className="link link-hover">Login</Link>
-          <Link href="/register" className="link link-hover">Register</Link>
+          <Link href="/login" className="link link-hover">Sign in</Link>
           <Link href="/cart" className="link link-hover">Cart</Link>
         </nav>
       </div>

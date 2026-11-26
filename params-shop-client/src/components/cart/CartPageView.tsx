@@ -1,0 +1,147 @@
+'use client';
+// /cart. It lives in the browser because the cart belongs to the signed-in user, and only the
+// browser holds the access token.
+import Link from 'next/link';
+import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { ApiError } from '@/lib/api';
+import { formatPrice } from '@/lib/format';
+import { loginHref } from '@/lib/redirect';
+import type { Cart } from '@/types/cart';
+import CartLineItem from './CartLineItem';
+import { useCart } from './CartProvider';
+
+export default function CartPageView() {
+  const { status } = useAuth();
+  const { cart, failed, reload, setQuantity, removeItem } = useCart();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  // Prices and stock may have changed: ask again every time the page is shown.
+  // (Next.js keeps left pages alive, and runs effects again when you come back.)
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  useLayoutEffect(() => () => setError(''), []);
+
+  // One change at a time, so two quick clicks can't fight each other.
+  const change = async (action: () => Promise<Cart>) => {
+    setSaving(true);
+    setError('');
+    try {
+      await action();
+    } catch (problem) {
+      const reachable = problem instanceof ApiError && problem.status > 0 && problem.status < 500;
+      setError(reachable ? problem.message : 'Cannot reach the server. Please try again.');
+      await reload(); // show what the server really has now
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (status === 'guest') {
+    return (
+      <Message title="Your cart" text="Sign in to see your cart.">
+        <Link href={loginHref('/cart')} className="press btn btn-primary rounded-full">
+          Sign in
+        </Link>
+      </Message>
+    );
+  }
+
+  if (!cart) {
+    return failed ? (
+      <Message title="We couldn’t load your cart" text="Check your connection and try again.">
+        <button type="button" onClick={() => void reload()} className="press btn btn-primary rounded-full">
+          Try again
+        </button>
+      </Message>
+    ) : (
+      <div className="space-y-3" role="status" aria-label="Loading cart">
+        <div className="skeleton h-10 w-40 rounded-full" />
+        <div className="skeleton h-32 rounded-3xl" />
+        <div className="skeleton h-32 rounded-3xl" />
+      </div>
+    );
+  }
+
+  const { items, summary } = cart;
+
+  if (!items.length) {
+    return (
+      <Message title="Your cart is empty" text="Things you add will show up here.">
+        <Link href="/products" className="press btn btn-primary rounded-full">
+          Shop all products
+        </Link>
+      </Message>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Your cart</h1>
+
+      {error && (
+        <p role="alert" className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
+          {error}
+        </p>
+      )}
+      {failed && !error && (
+        <p role="alert" className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
+          Could not refresh your cart. Prices and stock may be out of date.
+        </p>
+      )}
+
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+        <ul className="space-y-3">
+          {items.map((line) => (
+            <CartLineItem key={line.variantId} line={line} disabled={saving}
+              onQuantity={(quantity) => void change(() => setQuantity(line.variantId, quantity))}
+              onRemove={() => void change(() => removeItem(line.variantId))} />
+          ))}
+        </ul>
+
+        <section aria-label="Order summary" className="rounded-3xl bg-base-200 p-5 lg:sticky lg:top-20">
+          <div className="flex items-baseline justify-between gap-4">
+            <h2 className="font-bold">
+              Subtotal <span className="font-normal text-base-content/70">({summary.totalQuantity} {summary.totalQuantity === 1 ? 'item' : 'items'})</span>
+            </h2>
+            <p className="text-xl font-bold tabular-nums" aria-live="polite">
+              {formatPrice(summary.subtotal)}
+            </p>
+          </div>
+          <p className="mt-1 mb-4 text-sm text-base-content/70">Delivery charge is added at checkout.</p>
+
+          {summary.hasIssues ? (
+            <>
+              <button type="button" disabled className="btn btn-accent btn-lg w-full rounded-full text-base">
+                Checkout
+              </button>
+              <p className="mt-2 text-sm font-medium text-error">Fix the marked items to check out.</p>
+            </>
+          ) : (
+            <Link href="/checkout" className="press btn btn-accent btn-lg w-full rounded-full text-base">
+              Checkout
+            </Link>
+          )}
+          <p className="mt-3 text-center text-sm">
+            <Link href="/products" className="link link-primary font-semibold">
+              Continue shopping
+            </Link>
+          </p>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function Message({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="rounded-3xl bg-base-200 px-6 py-12 text-center">
+      <h1 className="font-display text-2xl font-bold">{title}</h1>
+      <p className="mt-1 mb-5 text-base-content/70">{text}</p>
+      {children}
+    </div>
+  );
+}

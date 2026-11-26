@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import mongoose from 'mongoose';
-import { api, registerCustomer } from './helpers.js';
+import { api, createAdmin } from './helpers.js';
 
 describe('GET /health', () => {
   it('returns 200 when the database is connected', async () => {
@@ -22,7 +22,7 @@ describe('GET /health', () => {
 
 describe('refresh cookie', () => {
   it('is httpOnly and SameSite=Lax (first-party through the Next.js proxy)', async () => {
-    const { cookie } = await registerCustomer();
+    const { cookie } = await createAdmin();
     expect(cookie[0]).toMatch(/HttpOnly/);
     expect(cookie[0]).toMatch(/SameSite=Lax/);
   });
