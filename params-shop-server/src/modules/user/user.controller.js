@@ -20,6 +20,11 @@ const addAddress = async (req, res) => {
   sendResponse(res, { statusCode: httpStatus.CREATED, message: 'Address added', data: addresses });
 };
 
+const updateAddress = async (req, res) => {
+  const addresses = await UserServices.updateAddress(req.user._id, req.params.addressId, req.body);
+  sendResponse(res, { message: 'Address updated', data: addresses });
+};
+
 const removeAddress = async (req, res) => {
   const addresses = await UserServices.removeAddress(req.user._id, req.params.addressId);
   sendResponse(res, { message: 'Address removed', data: addresses });
@@ -35,4 +40,4 @@ const adminUpdateUser = async (req, res) => {
   sendResponse(res, { message: 'User updated', data: user });
 };
 
-export const UserControllers = { getMe, updateMe, addAddress, removeAddress, getAllUsers, adminUpdateUser };
+export const UserControllers = { getMe, updateMe, addAddress, updateAddress, removeAddress, getAllUsers, adminUpdateUser };

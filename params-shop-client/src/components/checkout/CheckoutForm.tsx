@@ -5,19 +5,13 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { useCart } from '@/components/cart/CartProvider';
 import { ApiError, apiFetch } from '@/lib/api';
-import { checkAddress, deliveryFee, normalisePhone, type AddressErrors } from '@/lib/delivery';
+import { checkAddress, cleanAddress, deliveryFee, emptyAddress as empty, fromSaved, type AddressErrors } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
 import { authFetch } from '@/lib/session';
 import type { Cart } from '@/types/cart';
 import type { DeliveryAddress, Order, SavedAddress, StoreSettings } from '@/types/order';
 import type { User } from '@/types/user';
 import AddressFields from './AddressFields';
-
-const empty: DeliveryAddress = { fullName: '', phone: '', district: '', area: '', addressLine: '', note: '' };
-
-const fromSaved = ({ fullName, phone, district, area, addressLine, note }: SavedAddress): DeliveryAddress => ({
-  fullName, phone, district, area, addressLine, note: note ?? '',
-});
 
 export default function CheckoutForm({ cart, user }: { cart: Cart; user: User }) {
   const router = useRouter();
@@ -88,14 +82,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
   const placeOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
-    const clean: DeliveryAddress = {
-      fullName: address.fullName.trim(),
-      phone: normalisePhone(address.phone),
-      district: address.district,
-      area: address.area.trim(),
-      addressLine: address.addressLine.trim(),
-      note: address.note?.trim() || null,
-    };
+    const clean = cleanAddress(address);
     const found = checkAddress(clean);
     setErrors(found);
     setProblem('');

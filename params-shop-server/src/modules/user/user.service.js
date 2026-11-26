@@ -2,7 +2,7 @@
 import { status as httpStatus } from 'http-status';
 import AppError from '../../errors/AppError.js';
 import { User } from './user.model.js';
-import { USER_ROLE } from './user.constant.js';
+import { MAX_SAVED_ADDRESSES, USER_ROLE } from './user.constant.js';
 
 const getMe = async (userId) => User.findById(userId);
 
@@ -14,6 +14,9 @@ const updateMe = async (userId, payload) =>
 
 const addAddress = async (userId, address) => {
   const user = await User.findById(userId);
+  if (user.addresses.length >= MAX_SAVED_ADDRESSES) {
+    throw new AppError(httpStatus.CONFLICT, `You can save up to ${MAX_SAVED_ADDRESSES} addresses. Delete one first.`);
+  }
 
   // The first address is always the default. If the new one is marked default,
   // the others lose their default flag (only one default at a time).
@@ -21,6 +24,19 @@ const addAddress = async (userId, address) => {
   if (makeDefault) user.addresses.forEach((a) => (a.isDefault = false));
 
   user.addresses.push({ ...address, isDefault: makeDefault });
+  await user.save();
+  return user.addresses;
+};
+
+const updateAddress = async (userId, addressId, changes) => {
+  const user = await User.findById(userId);
+  const address = user.addresses.id(addressId);
+  if (!address) throw new AppError(httpStatus.NOT_FOUND, 'Address not found');
+
+  const { isDefault, ...fields } = changes;
+  address.set(fields);
+  if (isDefault) user.addresses.forEach((a) => (a.isDefault = a._id.equals(address._id)));
+
   await user.save();
   return user.addresses;
 };
@@ -87,4 +103,4 @@ const adminUpdateUser = async (currentAdminId, targetUserId, payload) => {
   return user;
 };
 
-export const UserServices = { getMe, updateMe, addAddress, removeAddress, getAllUsers, adminUpdateUser };
+export const UserServices = { getMe, updateMe, addAddress, updateAddress, removeAddress, getAllUsers, adminUpdateUser };

@@ -14,6 +14,7 @@ type Auth = AuthState & {
   signInWithGoogle: (credential: string) => Promise<void>; // customers
   logIn: (email: string, password: string) => Promise<void>; // admins
   logOut: () => Promise<void>;
+  updateUser: (user: User) => void; // after editing the profile, so the navbar shows the new name
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -42,6 +43,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
         await session.logOut();
         setState(guest);
       },
+      updateUser: (user: User) => setState((now) => (now.status === 'authenticated' ? signedIn(user) : now)),
     }),
     [],
   );

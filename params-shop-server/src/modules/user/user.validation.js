@@ -13,7 +13,8 @@ const addressSchema = z.object({
 export const updateProfileSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).optional(),
-    phone: bdPhone.optional(),
+    // "" removes the saved phone number.
+    phone: z.union([z.literal('').transform(() => null), bdPhone]).optional(),
     avatar: z.url().optional(),
   }),
 });
@@ -22,6 +23,16 @@ export const addAddressSchema = z.object({ body: addressSchema });
 
 export const removeAddressSchema = z.object({
   params: z.object({ addressId: objectId }),
+});
+
+// Edit a saved address: send only the fields that change.
+// isDefault can only be set to true (there is always exactly one default; pick another to move it).
+export const updateAddressSchema = z.object({
+  params: z.object({ addressId: objectId }),
+  body: z
+    .object({ ...deliveryAddressZod, isDefault: z.literal(true) })
+    .partial()
+    .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' }),
 });
 
 // Admin changes a user's role / blocked status.
@@ -39,5 +50,6 @@ export const UserValidations = {
   updateProfileSchema,
   addAddressSchema,
   removeAddressSchema,
+  updateAddressSchema,
   adminUpdateUserSchema,
 };

@@ -13,6 +13,12 @@ const router = Router();
 router.get('/me', auth(), UserControllers.getMe);
 router.patch('/me', auth(), validateRequest(UserValidations.updateProfileSchema), UserControllers.updateMe);
 router.post('/me/addresses', auth(), validateRequest(UserValidations.addAddressSchema), UserControllers.addAddress);
+router.patch(
+  '/me/addresses/:addressId',
+  auth(),
+  validateRequest(UserValidations.updateAddressSchema),
+  UserControllers.updateAddress,
+);
 router.delete(
   '/me/addresses/:addressId',
   auth(),
