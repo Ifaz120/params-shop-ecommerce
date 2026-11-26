@@ -5,12 +5,10 @@ import { siteConfig } from '@/config/site';
 // during render makes Next treat the component as dynamic; a fixed footer is simpler for now.
 export default function Footer() {
   return (
-    <footer className="border-t border-base-300 bg-base-200">
+    <footer className="mt-12 border-t border-base-300">
       <div className="footer mx-auto max-w-7xl p-10 sm:footer-horizontal">
         <aside>
-          <p className="text-lg font-bold">
-            Params<span className="text-primary">Shop</span>
-          </p>
+          <p className="font-display text-lg font-bold">{siteConfig.name}</p>
           <p className="max-w-xs text-sm text-base-content/70">{siteConfig.description}</p>
         </aside>
         <nav>

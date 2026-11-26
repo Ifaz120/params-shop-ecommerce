@@ -2,7 +2,50 @@
 
 /* daisyUI v5 is loaded as a Tailwind v4 plugin (no tailwind.config.js needed) */
 @plugin "daisyui" {
-  themes: light --default, dark --prefersdark;
+  themes: false; /* only the two themes below */
+}
+
+/* Params Shop colours: indigo ink, cool white, marigold. These are the app's two themes,
+   so btn-primary, bg-base-200 etc. pick them up everywhere. */
+@plugin "daisyui/theme" {
+  name: "light";
+  color-scheme: light;
+  default: true;
+  --color-base-100: #f4f6fa;
+  --color-base-200: #ffffff;
+  --color-base-300: #dde1ec;
+  --color-base-content: #16204a;
+  --color-primary: #2b3a8c;
+  --color-primary-content: #ffffff;
+  --color-accent: #f5b220;
+  --color-accent-content: #241a00;
+}
+@plugin "daisyui/theme" {
+  name: "dark";
+  color-scheme: dark;
+  prefersdark: true;
+  --color-base-100: #0d1124;
+  --color-base-200: #161b33;
+  --color-base-300: #2a3154;
+  --color-base-content: #eef0fb;
+  --color-primary: #aab6ff;
+  --color-primary-content: #11163a;
+  --color-accent: #f5b220;
+  --color-accent-content: #241a00;
+}
+
+/* Soft backgrounds behind products and categories. */
+:root {
+  --tint-blue: #dfe5fb;
+  --tint-gold: #fdecc2;
+  --tint-green: #d8eee4;
+  --tint-rose: #f8e0e6;
+}
+[data-theme=dark] {
+  --tint-blue: #27336a;
+  --tint-gold: #4d4228;
+  --tint-green: #1b463a;
+  --tint-rose: #51303c;
 }
 
 /* Make Tailwind's `dark:` follow daisyUI's data-theme (set by ThemeToggle),
@@ -12,4 +55,51 @@
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-bricolage);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer components {
+  /* Press feedback: shrinks the moment it is pressed. */
+  .press {
+    transition: scale 160ms var(--ease-out-strong);
+  }
+  .press:active {
+    scale: 0.97;
+  }
+
+  /* The hero drawing, each time another product or colour is picked. */
+  .swap-in {
+    transition: opacity 250ms var(--ease-out-strong), scale 250ms var(--ease-out-strong);
+  }
+  @starting-style {
+    .swap-in {
+      opacity: 0;
+      scale: 0.95;
+    }
+  }
+}
+
+/* Scroll reveal, tied to the scroll position with CSS only (no JavaScript). Browsers without
+   scroll-driven animations simply show the content. Skipped for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .press,
+  .swap-in {
+    scale: 1 !important;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
 }

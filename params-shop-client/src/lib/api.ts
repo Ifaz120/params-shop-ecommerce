@@ -7,7 +7,10 @@
 // On failure it THROWS an ApiError, so callers don't have to check `success` every time.
 import type { ApiErrorBody, ApiSuccess, ErrorSource, PaginationMeta } from '@/types/api';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1';
+// Browser: a relative URL, which next.config.ts proxies to Express (so cookies are first-party).
+// Next.js server: there is no "current site" to be relative to, so call Express directly.
+const API_URL =
+  typeof window === 'undefined' ? `${process.env.API_ORIGIN ?? 'http://localhost:5000'}/api/v1` : '/api/v1';
 
 export class ApiError extends Error {
   status: number;
@@ -53,7 +56,7 @@ export async function apiFetch<T>(
         ...headers,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
-      // Send/receive cookies (the refresh-token cookie) on cross-origin calls 3000 -> 5000.
+      // Send/receive cookies (the refresh-token cookie).
       credentials: 'include',
     });
   } catch {

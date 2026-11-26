@@ -1,0 +1,65 @@
+// Category tiles. The category with the most sub-categories gets the big tile.
+import Link from 'next/link';
+import ProductArt from '@/components/product/ProductArt';
+import type { ArtKind } from '@/lib/catalog';
+import type { CategoryTreeNode } from '@/types/category';
+
+const STYLES = [
+  { tint: 'var(--tint-blue)', fill: '#2b3a8c' },
+  { tint: 'var(--tint-rose)', fill: '#a5415c' },
+  { tint: 'var(--tint-green)', fill: '#1f6f54' },
+  { tint: 'var(--tint-gold)', fill: '#8a5a3b' },
+];
+
+const ART: Record<string, ArtKind> = { clothing: 'panjabi', shoes: 'sneaker', watches: 'watch', accessories: 'wallet' };
+
+const href = (slug: string) => `/products?category=${slug}`;
+
+export default function CategoryGrid({ categories }: { categories: CategoryTreeNode[] }) {
+  const ordered = [...categories].sort((a, b) => b.children.length - a.children.length);
+
+  return (
+    <ul className="grid auto-rows-[11rem] grid-flow-dense grid-cols-2 gap-4 lg:auto-rows-[13rem] lg:grid-cols-4">
+      {ordered.map((category, i) => {
+        const style = STYLES[i % STYLES.length];
+        const big = i === 0;
+        const wide = i === 1 && ordered.length === 4;
+        return (
+          <li
+            key={category._id}
+            className={`reveal group relative flex flex-col overflow-hidden rounded-3xl p-4 sm:p-5 ${
+              big ? 'col-span-2 lg:row-span-2' : wide ? 'col-span-2' : ''
+            }`}
+            style={{ backgroundColor: style.tint }}
+          >
+            {/* Covers the whole tile; the sub-category links sit above it (z-10). */}
+            <Link href={href(category.slug)} className="absolute inset-0 rounded-3xl" aria-label={category.name} />
+            <h3 className={`font-display font-bold tracking-tight ${big ? 'text-2xl lg:text-3xl' : 'text-lg lg:text-xl'}`}>
+              {category.name}
+            </h3>
+            {big && category.children.length > 0 && (
+              // Limited to the left side on small screens, where the drawing is on the right.
+              <ul className="relative z-10 mt-3 flex max-w-[60%] flex-wrap gap-2 sm:max-w-none">
+                {category.children.map((child) => (
+                  <li key={child._id}>
+                    <Link href={href(child.slug)} className="press btn btn-sm rounded-full border-0 bg-base-200">
+                      {child.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* Takes only the space left under the text, so it can't cover it. */}
+            <div
+              className={`pointer-events-none ml-auto min-h-0 flex-1 transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105 ${
+                big ? 'w-2/5 max-lg:absolute max-lg:right-3 max-lg:bottom-3 max-lg:h-4/5 lg:w-3/5' : 'w-3/5'
+              }`}
+            >
+              <ProductArt art={ART[category.slug] ?? 'bag'} image={category.image} fill={style.fill} />
+            </div>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
