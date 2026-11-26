@@ -4,7 +4,8 @@ import AppError from '../../errors/AppError.js';
 import slugify from '../../utils/slugify.js';
 import { Product } from '../product/product.model.js';
 import { Category } from './category.model.js';
-import { RESERVED_CATEGORY_SLUGS } from './category.constant.js';
+import { CATEGORY_TREE_FIELDS, MAX_CATEGORY_DEPTH, RESERVED_CATEGORY_SLUGS } from './category.constant.js';
+import { indexCategories } from './category.utils.js';
 
 // Only show the parent's name + slug, not the whole parent document.
 const PARENT_FIELDS = 'name slug';
@@ -18,57 +19,101 @@ const makeSlug = (name) => {
   return slug;
 };
 
-// Makes sure the chosen parent exists, and that we're not creating a loop
-// like  Shoes -> Running -> Shoes  (which would break any category tree on the frontend).
+// The whole tree, loaded once per request (categories are a small collection).
+const loadCategoryIndex = async () => indexCategories(await Category.find().select(CATEGORY_TREE_FIELDS).lean());
+
+// Checks a (new) parent for a category:
+//  - it exists,
+//  - no loop like  Shoes -> Running -> Shoes  (which would break every tree on the frontend),
+//  - the result is at most MAX_CATEGORY_DEPTH levels deep. When MOVING a category, its
+//    sub-categories move with it, so the deepest of them must still fit.
 const assertValidParent = async (parentId, categoryId = null) => {
-  if (!parentId) return; // null/undefined = top-level, always fine
+  if (!parentId) return; // null/undefined = top-level: always fine (height is already ≤ 3)
 
   if (categoryId && parentId === categoryId.toString()) {
     throw new AppError(httpStatus.BAD_REQUEST, 'A category cannot be its own parent');
   }
 
-  // Walk UP from the new parent to the root. If we meet the category we're editing,
-  // then the new parent is one of its descendants -> loop.
-  let current = await Category.findById(parentId).select('parent');
-  if (!current) throw new AppError(httpStatus.NOT_FOUND, 'Parent category not found');
+  const tree = await loadCategoryIndex();
+  const parent = tree.get(parentId);
+  if (!parent) throw new AppError(httpStatus.NOT_FOUND, 'Parent category not found');
 
-  while (current?.parent) {
-    if (categoryId && current.parent.toString() === categoryId.toString()) {
-      throw new AppError(httpStatus.BAD_REQUEST, 'A category cannot be moved under its own sub-category');
-    }
-    current = await Category.findById(current.parent).select('parent');
+  const category = categoryId ? tree.get(categoryId) : null;
+  if (category && tree.ancestorsOf(parent).some((a) => a._id.toString() === categoryId.toString())) {
+    throw new AppError(httpStatus.BAD_REQUEST, 'A category cannot be moved under its own sub-category');
+  }
+
+  const levelsNeeded = category ? tree.heightOf(category) : 1;
+  if (tree.depthOf(parent) + levelsNeeded > MAX_CATEGORY_DEPTH) {
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `Categories can be at most ${MAX_CATEGORY_DEPTH} levels deep (e.g. Men › Clothing › T-shirts)`,
+    );
   }
 };
 
 const createCategory = async (payload) => {
   await assertValidParent(payload.parent);
   // Duplicate name/slug -> MongoDB unique index throws code 11000 -> our error handler returns 409.
-  return Category.create({ ...payload, slug: makeSlug(payload.name) });
+  const category = await Category.create({ ...payload, slug: makeSlug(payload.name) });
+  return category.populate('parent', PARENT_FIELDS);
 };
 
-// Public list: only active categories.  GET /categories?parent=<id>  or  ?parent=root
+// Public list (flat): only categories whose whole branch is active.
+//   GET /categories?parent=<id>  or  ?parent=root
 const getCategories = async (query) => {
-  const filter = { isActive: true };
+  const filter = {};
   if (query.parent === 'root') filter.parent = null;
   else if (query.parent) filter.parent = query.parent; // invalid id -> CastError -> 400
 
-  return Category.find(filter).populate('parent', PARENT_FIELDS).sort({ name: 1 });
+  const [categories, tree] = await Promise.all([
+    Category.find(filter).populate('parent', PARENT_FIELDS).sort({ name: 1 }),
+    loadCategoryIndex(),
+  ]);
+  return categories.filter((c) => tree.isBranchActive(tree.get(c._id)));
 };
 
-// Admin list: includes inactive ones too, so they can be re-enabled.
-const getAllCategoriesForAdmin = async () =>
-  Category.find().populate('parent', PARENT_FIELDS).sort({ name: 1 });
+// Public nested tree for menus: [{ _id, name, slug, image, children: [...] }], sorted by name.
+// A hidden category hides everything under it.
+const getCategoryTree = async () => {
+  const tree = await loadCategoryIndex();
+  const byName = (a, b) => a.name.localeCompare(b.name);
+  const build = (categories) =>
+    categories
+      .filter((c) => c.isActive)
+      .sort(byName)
+      .map((c) => ({ _id: c._id, name: c.name, slug: c.slug, image: c.image ?? null, children: build(tree.childrenOfCategory(c)) }));
+  return build(tree.roots());
+};
+
+// Admin list: includes inactive ones too, so they can be re-enabled. `depth` helps the admin UI indent them.
+const getAllCategoriesForAdmin = async () => {
+  const [categories, tree] = await Promise.all([
+    Category.find().populate('parent', PARENT_FIELDS).sort({ name: 1 }),
+    loadCategoryIndex(),
+  ]);
+  return categories.map((c) => ({ ...c.toObject(), depth: tree.depthOf(tree.get(c._id)) }));
+};
 
 const getCategoryBySlug = async (slug) => {
-  const category = await Category.findOne({ slug, isActive: true }).populate('parent', PARENT_FIELDS);
-  if (!category) throw new AppError(httpStatus.NOT_FOUND, 'Category not found');
+  const tree = await loadCategoryIndex();
+  const found = await Category.findOne({ slug }).populate('parent', PARENT_FIELDS);
+  if (!found || !tree.isBranchActive(tree.get(found._id))) {
+    throw new AppError(httpStatus.NOT_FOUND, 'Category not found');
+  }
 
-  // Handy for the frontend: show sub-categories on the category page.
-  const children = await Category.find({ parent: category._id, isActive: true })
-    .select('name slug image')
-    .sort({ name: 1 });
-
-  return { ...category.toObject(), children };
+  const node = tree.get(found._id);
+  return {
+    ...found.toObject(),
+    // For the "Home › Men › Clothing" line above the page title.
+    breadcrumbs: tree.ancestorsOf(node).map(({ _id, name, slug: s }) => ({ _id, name, slug: s })),
+    // Handy for the frontend: show sub-categories on the category page.
+    children: tree
+      .childrenOfCategory(node)
+      .filter((c) => c.isActive)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ _id, name, slug: s, image }) => ({ _id, name, slug: s, image: image ?? null })),
+  };
 };
 
 const updateCategory = async (id, payload) => {
@@ -106,8 +151,10 @@ const deleteCategory = async (id) => {
 };
 
 export const CategoryServices = {
+  loadCategoryIndex,
   createCategory,
   getCategories,
+  getCategoryTree,
   getAllCategoriesForAdmin,
   getCategoryBySlug,
   updateCategory,

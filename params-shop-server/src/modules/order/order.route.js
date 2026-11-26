@@ -13,7 +13,7 @@ router.post('/', auth(), validateRequest(OrderValidations.createOrderSchema), Or
 // "/my-orders" must come BEFORE "/:id".
 router.get('/my-orders', auth(), validateRequest(OrderValidations.getMyOrdersSchema), OrderControllers.getMyOrders);
 router.get('/:id', auth(), validateRequest(OrderValidations.orderIdSchema), OrderControllers.getOrderById); // owner or admin
-router.patch('/:id/cancel', auth(), validateRequest(OrderValidations.orderIdSchema), OrderControllers.cancelMyOrder);
+router.patch('/:id/cancel', auth(), validateRequest(OrderValidations.cancelMyOrderSchema), OrderControllers.cancelMyOrder);
 
 // --- Admin only ---
 router.get(
@@ -27,6 +27,13 @@ router.patch(
   auth(USER_ROLE.admin),
   validateRequest(OrderValidations.updateOrderStatusSchema),
   OrderControllers.updateOrderStatus,
+);
+
+router.patch(
+  '/:id/shipment',
+  auth(USER_ROLE.admin),
+  validateRequest(OrderValidations.updateShipmentSchema),
+  OrderControllers.updateShipment,
 );
 
 export const OrderRoutes = router;

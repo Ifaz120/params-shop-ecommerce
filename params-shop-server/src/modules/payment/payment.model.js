@@ -6,7 +6,7 @@ const paymentSchema = new Schema(
     order: { type: Schema.Types.ObjectId, ref: 'Order', required: true },
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     amount: { type: Number, required: true, min: 0 },
-    currency: { type: String, default: 'USD', uppercase: true },
+    currency: { type: String, default: 'BDT', uppercase: true }, // copied from the order
     provider: { type: String, required: true }, // e.g. 'stripe', 'sslcommerz', 'cod'
     transactionId: { type: String, unique: true, sparse: true }, // ID from the payment gateway
     status: {

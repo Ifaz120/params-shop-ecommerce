@@ -4,6 +4,7 @@ import app from '../src/app.js';
 import { User } from '../src/modules/user/user.model.js';
 import { USER_ROLE } from '../src/modules/user/user.constant.js';
 import { Category } from '../src/modules/category/category.model.js';
+import { Product } from '../src/modules/product/product.model.js';
 
 // supertest calls the Express app directly — no real port, no running server needed.
 export const api = () => request(app);
@@ -35,4 +36,29 @@ export const createAdmin = async () => {
 export const createCategory = async (overrides = {}) => {
   const name = overrides.name ?? `Category ${++counter}`;
   return Category.create({ name, slug: name.toLowerCase().replace(/\s+/g, '-'), ...overrides });
+};
+
+// Creates a product straight in the database. Default: a T-shirt with Size × Colour variants.
+//   variants[0] S / Black  900, stock 5
+//   variants[1] M / Black  900 -> 750 on sale, stock 2
+//   variants[2] L / White  1000, stock 0
+export const createProduct = async (overrides = {}) => {
+  const category = overrides.category ?? (await createCategory())._id;
+  const n = ++counter;
+  return Product.create({
+    name: `Classic Tee ${n}`,
+    slug: `classic-tee-${n}`,
+    description: 'Soft cotton t-shirt for everyday wear.',
+    category,
+    options: [
+      { name: 'Size', values: ['S', 'M', 'L'] },
+      { name: 'Colour', values: ['Black', 'White'] },
+    ],
+    variants: [
+      { values: ['S', 'Black'], price: 900, stock: 5 },
+      { values: ['M', 'Black'], price: 900, discountPrice: 750, stock: 2 },
+      { values: ['L', 'White'], price: 1000, stock: 0 },
+    ],
+    ...overrides,
+  });
 };

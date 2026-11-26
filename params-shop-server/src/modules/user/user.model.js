@@ -2,16 +2,13 @@ import { Schema, model } from 'mongoose';
 import bcrypt from 'bcryptjs';
 import config from '../../config/index.js';
 import { USER_ROLE, USER_ROLES } from './user.constant.js';
+import { deliveryAddressFields } from '../../utils/deliveryAddress.js';
 
-// A user can save several shipping addresses (embedded: they only make sense inside the user).
+// A user can save several delivery addresses (embedded: they only make sense inside the user).
+// Same fields as an order's delivery address, so a saved one can go straight to checkout.
 const addressSchema = new Schema(
   {
-    fullName: { type: String, required: true, trim: true },
-    phone: { type: String, required: true, trim: true },
-    addressLine: { type: String, required: true, trim: true },
-    city: { type: String, required: true, trim: true },
-    postalCode: { type: String, trim: true },
-    country: { type: String, required: true, trim: true },
+    ...deliveryAddressFields,
     isDefault: { type: Boolean, default: false },
   },
   { _id: true },

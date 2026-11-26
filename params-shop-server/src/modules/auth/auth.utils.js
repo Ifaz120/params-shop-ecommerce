@@ -26,10 +26,11 @@ export const isTokenIssuedBeforePasswordChange = (passwordChangedAt, tokenIssued
 // Options for the refreshToken cookie.
 // httpOnly -> JavaScript in the browser can't read it (protects against XSS stealing it).
 // secure   -> only sent over HTTPS (in production).
-// sameSite -> 'none' in production because the frontend and API live on different domains.
+// sameSite -> 'lax' by default: the Next.js app proxies /api/* to this server, so the cookie is first-party
+//             (see COOKIE_SAME_SITE in config for the direct cross-domain case).
 export const refreshCookieOptions = {
   httpOnly: true,
   secure: config.nodeEnv === 'production',
-  sameSite: config.nodeEnv === 'production' ? 'none' : 'lax',
+  sameSite: config.cookieSameSite,
   maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days, keep in sync with JWT_REFRESH_EXPIRES_IN
 };

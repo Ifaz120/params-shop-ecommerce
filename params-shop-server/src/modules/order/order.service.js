@@ -1,55 +1,102 @@
 // SERVICE = business logic + database work. Knows nothing about req/res.
 import { status as httpStatus } from 'http-status';
 import AppError from '../../errors/AppError.js';
+import escapeRegex from '../../utils/escapeRegex.js';
+import { nextSequence } from '../../utils/sequence.js';
+import { INSIDE_DHAKA_DISTRICT, SHIPPING_ZONE } from '../../constants/bangladesh.js';
 import { USER_ROLE } from '../user/user.constant.js';
 import { Product } from '../product/product.model.js';
 import { CartServices } from '../cart/cart.service.js';
+import { SettingsServices } from '../settings/settings.service.js';
 import { Order } from './order.model.js';
 import {
   CUSTOMER_CANCELLABLE_STATUSES,
-  FREE_SHIPPING_THRESHOLD,
+  ORDER_NUMBER_COUNTER,
+  ORDER_NUMBER_START,
+  ORDER_STATUS,
   ORDER_STATUS_TRANSITIONS,
-  SHIPPING_FEE,
+  PAYMENT_METHOD,
+  SHIPMENT_EDITABLE_STATUSES,
+  STATUS_TIMESTAMP_FIELD,
+  STOCK_RELEASING_STATUSES,
 } from './order.constant.js';
 
-const roundMoney = (n) => Math.round(n * 100) / 100;
+// ---------- Shipping ----------
 
-const calculateShipping = (itemsPrice) => (itemsPrice >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE);
+// The zone comes from the district; the fees from Store Settings (the admin can change them).
+const calculateShipping = (shippingSettings, district, itemsPrice) => {
+  const zone = district === INSIDE_DHAKA_DISTRICT ? SHIPPING_ZONE.insideDhaka : SHIPPING_ZONE.outsideDhaka;
+  const { insideDhakaFee, outsideDhakaFee, freeShippingThreshold } = shippingSettings;
+
+  const isFree = freeShippingThreshold !== null && itemsPrice >= freeShippingThreshold;
+  const fee = zone === SHIPPING_ZONE.insideDhaka ? insideDhakaFee : outsideDhakaFee;
+  return { zone, fee: isFree ? 0 : fee };
+};
 
 // ---------- Stock helpers ----------
 
 // Takes stock for every item, ALL OR NOTHING.
-// Each decrement is a single atomic update with a condition: "only if stock is still >= quantity".
+// Each line is ONE atomic update on the product document: "take N from THIS variant, but only if
+// the product and variant are still active and the variant still has at least N".
+//   $elemMatch  finds the variant inside the product's variants array with all three conditions,
+//   variants.$  ("the positional operator") then means "that same variant" in the update.
+// The same update marks the variant as ordered (hasBeenOrdered), which from now on stops the admin
+// from deleting it or changing its option values.
 // If two customers buy the last item at the same moment, MongoDB lets only one of them succeed.
-// If any item fails, we give back what we already took (a "compensating" step), so stock stays correct.
+// If any line fails, we give back what we already took (a "compensating" step).
 const reserveStock = async (items) => {
   const reserved = [];
   for (const item of items) {
     const result = await Product.updateOne(
-      { _id: item.product, isActive: true, stock: { $gte: item.quantity } },
-      { $inc: { stock: -item.quantity } },
+      {
+        _id: item.product,
+        isActive: true,
+        variants: { $elemMatch: { _id: item.variant, isActive: true, stock: { $gte: item.quantity } } },
+      },
+      { $inc: { 'variants.$.stock': -item.quantity }, $set: { 'variants.$.hasBeenOrdered': true } },
     );
     if (result.modifiedCount === 0) {
       await releaseStock(reserved);
       throw new AppError(
         httpStatus.CONFLICT,
-        `${item.name} just sold out or changed. Please review your cart and try again`,
+        `${item.name} (${item.variantTitle}) just sold out or changed. Please review your cart and try again`,
       );
     }
     reserved.push(item);
   }
 };
 
-// Gives stock back (failed order, or cancellation). If a product was deleted meanwhile, this is a no-op.
+// Gives stock back (failed checkout, cancellation, return).
+// Ordered variants can't be deleted, so the variant is always still there.
 const releaseStock = async (items) => {
   await Promise.all(
-    items.map((item) => Product.updateOne({ _id: item.product }, { $inc: { stock: item.quantity } })),
+    items.map((item) =>
+      Product.updateOne(
+        { _id: item.product, 'variants._id': item.variant },
+        { $inc: { 'variants.$.stock': item.quantity } },
+      ),
+    ),
   );
+};
+
+// ---------- Views ----------
+
+// Customers see the timeline and notes, but not which staff member made each change.
+const toCustomerView = (order) => {
+  const data = order.toJSON();
+  data.statusHistory = data.statusHistory.map(({ changedBy, ...entry }) => entry);
+  return data;
+};
+
+const paginate = (query, defaultLimit) => {
+  const page = Number(query.page) || 1;
+  const limit = Number(query.limit) || defaultLimit;
+  return { page, limit, skip: (page - 1) * limit };
 };
 
 // ---------- Customer ----------
 
-const createOrder = async (userId, { shippingAddress, paymentMethod }) => {
+const createOrder = async (userId, { deliveryAddress, paymentMethod }) => {
   // 1. Read the cart with LIVE prices & stock (same view the cart page shows).
   const cart = await CartServices.getCart(userId);
   if (cart.items.length === 0) throw new AppError(httpStatus.BAD_REQUEST, 'Your cart is empty');
@@ -60,32 +107,42 @@ const createOrder = async (userId, { shippingAddress, paymentMethod }) => {
     );
   }
 
-  // 2. Snapshot each item: if prices change tomorrow, this order still shows what was paid.
-  const items = cart.items.map(({ product, quantity }) => ({
+  // 2. Snapshot each line: if prices change tomorrow, this order still shows what was paid.
+  const items = cart.items.map(({ product, variant, quantity }) => ({
     product: product._id,
+    variant: variant._id,
     name: product.name,
-    image: product.image ?? undefined,
-    price: product.finalPrice,
+    variantTitle: variant.title,
+    sku: variant.sku,
+    image: product.image,
+    price: variant.finalPrice,
     quantity,
   }));
 
+  // 3. Totals. Shipping fees, currency and the Order Number prefix come from Store Settings.
+  const settings = await SettingsServices.getSettings();
   const itemsPrice = cart.summary.subtotal;
-  const shippingPrice = calculateShipping(itemsPrice);
+  const shipping = calculateShipping(settings.shipping, deliveryAddress.district, itemsPrice);
 
-  // 3. Take the stock (all or nothing).
+  // 4. Take the stock (all or nothing).
   await reserveStock(items);
 
-  // 4. Save the order. If saving fails for any reason, give the stock back.
+  // 5. Number and save the order. If anything fails from here on, give the stock back.
   let order;
   try {
+    const orderNumber = `${settings.orderNumberPrefix}-${ORDER_NUMBER_START + (await nextSequence(ORDER_NUMBER_COUNTER))}`;
     order = await Order.create({
+      orderNumber,
       user: userId,
       items,
-      shippingAddress,
+      deliveryAddress,
+      shippingZone: shipping.zone,
       itemsPrice,
-      shippingPrice,
-      totalPrice: roundMoney(itemsPrice + shippingPrice),
+      shippingPrice: shipping.fee,
+      totalPrice: itemsPrice + shipping.fee,
+      currency: settings.currency.code,
       paymentMethod,
+      statusHistory: [{ status: ORDER_STATUS.pending, changedBy: userId }],
       // status 'pending' and paymentStatus 'unpaid' come from the model defaults.
     });
   } catch (err) {
@@ -93,32 +150,32 @@ const createOrder = async (userId, { shippingAddress, paymentMethod }) => {
     throw err;
   }
 
-  // 5. Empty the cart.
+  // 6. Empty the cart.
   await CartServices.clearCart(userId);
-  return order;
+  return toCustomerView(order);
 };
 
 const getMyOrders = async (userId, query) => {
-  const page = Number(query.page) || 1;
-  const limit = Number(query.limit) || 10;
+  const { page, limit, skip } = paginate(query, 10);
   const filter = { user: userId };
 
   const [orders, total] = await Promise.all([
-    Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit),
+    Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
     Order.countDocuments(filter),
   ]);
-  return { meta: { page, limit, total, totalPages: Math.ceil(total / limit) }, data: orders };
+  return { meta: { page, limit, total, totalPages: Math.ceil(total / limit) }, data: orders.map(toCustomerView) };
 };
 
 // Customers can only see their own orders; admins can see any.
 // For someone else's order we answer 404 (not 403) so we don't reveal that the id exists.
 const getOrderById = async (user, orderId) => {
+  const isAdmin = user.role === USER_ROLE.admin;
   const filter = { _id: orderId };
-  if (user.role !== USER_ROLE.admin) filter.user = user._id;
+  if (!isAdmin) filter.user = user._id;
 
-  const order = await Order.findOne(filter).populate('user', 'name email');
+  const order = await Order.findOne(filter).populate('user', 'name email phone');
   if (!order) throw new AppError(httpStatus.NOT_FOUND, 'Order not found');
-  return order;
+  return isAdmin ? order.populate('statusHistory.changedBy', 'name role') : toCustomerView(order);
 };
 
 // ---------- Status changes (shared) ----------
@@ -126,73 +183,108 @@ const getOrderById = async (user, orderId) => {
 // Moves an order from its CURRENT status to `newStatus`, atomically.
 // The update only matches if the status is still what we read. So if a customer and an admin
 // cancel at the same moment, only one update wins, and stock is given back only once.
-const transitionStatus = async (order, newStatus) => {
+// The Status History entry is added in the SAME update, so history and status can never disagree.
+const transitionStatus = async (order, newStatus, { changedBy, note = null, extraSet = {} }) => {
   const now = new Date();
-  const set = { status: newStatus };
-  if (newStatus === 'delivered') {
-    set.deliveredAt = now;
-    // Cash on delivery: the courier collected the money on delivery.
-    if (order.paymentMethod === 'cod') {
-      set.paymentStatus = 'paid';
-      set.paidAt = now;
-    }
-  }
-  if (newStatus === 'cancelled') set.cancelledAt = now;
+  const set = { status: newStatus, [STATUS_TIMESTAMP_FIELD[newStatus]]: now, ...extraSet };
 
-  const updated = await Order.findOneAndUpdate({ _id: order._id, status: order.status }, set, {
-    returnDocument: 'after',
-    runValidators: true,
-  });
+  // Cash on Delivery: the courier collected the money on delivery.
+  if (newStatus === ORDER_STATUS.delivered && order.paymentMethod === PAYMENT_METHOD.cod) {
+    set.paymentStatus = 'paid';
+    set.paidAt = now;
+  }
+
+  const updated = await Order.findOneAndUpdate(
+    { _id: order._id, status: order.status },
+    { $set: set, $push: { statusHistory: { status: newStatus, note, changedBy, at: now } } },
+    { returnDocument: 'after', runValidators: true },
+  );
   if (!updated) {
     throw new AppError(httpStatus.CONFLICT, 'Order was changed by someone else, please reload and try again');
   }
 
-  if (newStatus === 'cancelled') await releaseStock(order.items);
-  // TODO (Payment module): when a PAID online order is cancelled, start a refund.
+  if (STOCK_RELEASING_STATUSES.includes(newStatus)) await releaseStock(order.items);
+  // TODO (Payment module): when a PAID online order is cancelled or returned, start a refund.
   return updated;
 };
 
-const cancelMyOrder = async (userId, orderId) => {
+const cancelMyOrder = async (userId, orderId, reason) => {
   const order = await Order.findOne({ _id: orderId, user: userId });
   if (!order) throw new AppError(httpStatus.NOT_FOUND, 'Order not found');
   if (!CUSTOMER_CANCELLABLE_STATUSES.includes(order.status)) {
-    throw new AppError(httpStatus.BAD_REQUEST, `A ${order.status} order can no longer be cancelled`);
+    throw new AppError(
+      httpStatus.BAD_REQUEST,
+      `A ${order.status} order can no longer be cancelled online. Please contact the shop`,
+    );
   }
-  return transitionStatus(order, 'cancelled');
+  return toCustomerView(await transitionStatus(order, ORDER_STATUS.cancelled, { changedBy: userId, note: reason }));
 };
 
 // ---------- Admin ----------
 
 const getAllOrders = async (query) => {
-  const page = Number(query.page) || 1;
-  const limit = Number(query.limit) || 20;
+  const { page, limit, skip } = paginate(query, 20);
   const filter = {};
   if (query.status) filter.status = query.status;
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
+  if (query.search) {
+    // "PS-10001" -> exact Order Number; "01712" -> customer phone (partial).
+    const digits = query.search.replace(/[\s-]/g, '').replace(/^\+?88(?=01)/, '');
+    filter.$or = [
+      { orderNumber: query.search.toUpperCase() },
+      ...(/^\d{3,}$/.test(digits) ? [{ 'deliveryAddress.phone': { $regex: escapeRegex(digits) } }] : []),
+    ];
+  }
 
   const [orders, total] = await Promise.all([
-    Order.find(filter)
-      .populate('user', 'name email')
-      .sort({ createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit),
+    Order.find(filter).populate('user', 'name email').sort({ createdAt: -1 }).skip(skip).limit(limit),
     Order.countDocuments(filter),
   ]);
   return { meta: { page, limit, total, totalPages: Math.ceil(total / limit) }, data: orders };
 };
 
-const updateOrderStatus = async (orderId, newStatus) => {
+const updateOrderStatus = async (adminId, orderId, { status: newStatus, note, courier, trackingNumber }) => {
   const order = await Order.findById(orderId);
   if (!order) throw new AppError(httpStatus.NOT_FOUND, 'Order not found');
 
   if (!ORDER_STATUS_TRANSITIONS[order.status].includes(newStatus)) {
     throw new AppError(httpStatus.BAD_REQUEST, `Cannot change order status from ${order.status} to ${newStatus}`);
   }
-  // Online orders must be paid before the shop starts preparing them.
-  if (newStatus === 'processing' && order.paymentMethod === 'online' && order.paymentStatus !== 'paid') {
+  // Online orders must be paid before the shop confirms them.
+  if (newStatus === ORDER_STATUS.confirmed && order.paymentMethod === PAYMENT_METHOD.online && order.paymentStatus !== 'paid') {
     throw new AppError(httpStatus.BAD_REQUEST, 'This online order has not been paid yet');
   }
-  return transitionStatus(order, newStatus);
+
+  // Courier details may come along when marking the order shipped (or later via /shipment).
+  const extraSet = {};
+  if (courier || trackingNumber) {
+    if (newStatus !== ORDER_STATUS.shipped) {
+      throw new AppError(httpStatus.BAD_REQUEST, 'Courier details can only be sent when marking an order shipped');
+    }
+    if (courier) extraSet['shipment.courier'] = courier;
+    if (trackingNumber) extraSet['shipment.trackingNumber'] = trackingNumber;
+  }
+
+  return transitionStatus(order, newStatus, { changedBy: adminId, note, extraSet });
+};
+
+// Add or correct the courier / tracking number after the fact.
+const updateShipment = async (orderId, { courier, trackingNumber }) => {
+  const set = {};
+  if (courier) set['shipment.courier'] = courier;
+  if (trackingNumber) set['shipment.trackingNumber'] = trackingNumber;
+
+  // Atomic: only updates if the order is (still) in a status where shipment details make sense.
+  const updated = await Order.findOneAndUpdate(
+    { _id: orderId, status: { $in: SHIPMENT_EDITABLE_STATUSES } },
+    { $set: set },
+    { returnDocument: 'after', runValidators: true },
+  );
+  if (updated) return updated;
+
+  const order = await Order.findById(orderId).select('status');
+  if (!order) throw new AppError(httpStatus.NOT_FOUND, 'Order not found');
+  throw new AppError(httpStatus.BAD_REQUEST, `Courier details can't be set on a ${order.status} order`);
 };
 
 export const OrderServices = {
@@ -202,4 +294,5 @@ export const OrderServices = {
   cancelMyOrder,
   getAllOrders,
   updateOrderStatus,
+  updateShipment,
 };

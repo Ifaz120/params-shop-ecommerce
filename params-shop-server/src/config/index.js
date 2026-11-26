@@ -9,6 +9,12 @@ export default {
   port: process.env.PORT || 5000,
   databaseUrl: process.env.DATABASE_URL,
   clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
+  // Number of reverse proxies in front of us (Render, Nginx...). Needed so req.ip / req.protocol are the
+  // real client's, not the proxy's. 0 = none (local dev).
+  trustProxy: Number(process.env.TRUST_PROXY ?? (process.env.NODE_ENV === 'production' ? 1 : 0)),
+  // 'lax' works because the browser talks to the Next.js domain only (it proxies /api/* to us), so the
+  // cookie is first-party. Use 'none' only if the browser calls this API directly from another domain.
+  cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET,

@@ -10,7 +10,8 @@ const router = Router();
 
 // --- Public ---
 router.get('/', CategoryControllers.getCategories);
-// "/all" must come BEFORE "/:slug", otherwise Express would treat "all" as a slug.
+// "/tree" and "/all" must come BEFORE "/:slug", otherwise Express would treat them as slugs.
+router.get('/tree', CategoryControllers.getCategoryTree);
 router.get('/all', auth(USER_ROLE.admin), CategoryControllers.getAllCategoriesForAdmin);
 router.get('/:slug', CategoryControllers.getCategoryBySlug);
 

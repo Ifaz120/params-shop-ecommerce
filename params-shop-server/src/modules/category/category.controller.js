@@ -13,6 +13,11 @@ const getCategories = async (req, res) => {
   sendResponse(res, { message: 'Categories retrieved', data: categories });
 };
 
+const getCategoryTree = async (req, res) => {
+  const tree = await CategoryServices.getCategoryTree();
+  sendResponse(res, { message: 'Category tree retrieved', data: tree });
+};
+
 const getAllCategoriesForAdmin = async (req, res) => {
   const categories = await CategoryServices.getAllCategoriesForAdmin();
   sendResponse(res, { message: 'Categories retrieved', data: categories });
@@ -34,6 +39,7 @@ const deleteCategory = async (req, res) => {
 };
 
 export const CategoryControllers = {
+  getCategoryTree,
   createCategory,
   getCategories,
   getAllCategoriesForAdmin,

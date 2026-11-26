@@ -14,12 +14,12 @@ const addItem = async (req, res) => {
 };
 
 const updateItemQuantity = async (req, res) => {
-  const cart = await CartServices.updateItemQuantity(req.user._id, req.params.productId, req.body.quantity);
+  const cart = await CartServices.updateItemQuantity(req.user._id, req.params.variantId, req.body.quantity);
   sendResponse(res, { message: 'Cart updated', data: cart });
 };
 
 const removeItem = async (req, res) => {
-  const cart = await CartServices.removeItem(req.user._id, req.params.productId);
+  const cart = await CartServices.removeItem(req.user._id, req.params.variantId);
   sendResponse(res, { message: 'Item removed from cart', data: cart });
 };
 

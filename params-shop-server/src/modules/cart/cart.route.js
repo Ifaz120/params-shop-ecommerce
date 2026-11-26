@@ -16,12 +16,12 @@ router.get('/', CartControllers.getCart);
 router.delete('/', CartControllers.clearCart);
 router.post('/items', validateRequest(CartValidations.addToCartSchema), CartControllers.addItem);
 router.patch(
-  '/items/:productId',
+  '/items/:variantId',
   validateRequest(CartValidations.updateCartItemSchema),
   CartControllers.updateItemQuantity,
 );
 router.delete(
-  '/items/:productId',
+  '/items/:variantId',
   validateRequest(CartValidations.removeCartItemSchema),
   CartControllers.removeItem,
 );

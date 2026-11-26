@@ -4,6 +4,8 @@ import AppError from '../../errors/AppError.js';
 import slugify from '../../utils/slugify.js';
 import escapeRegex from '../../utils/escapeRegex.js';
 import { Category } from '../category/category.model.js';
+import { CategoryServices } from '../category/category.service.js';
+import { categoryBranchPopulate, isPopulatedBranchActive } from '../category/category.utils.js';
 import { Cart } from '../cart/cart.model.js';
 import { Product } from './product.model.js';
 import { PRODUCT_SORT_OPTIONS, RESERVED_PRODUCT_SLUGS } from './product.constant.js';
@@ -56,26 +58,18 @@ const toPublicProduct = (product) => {
 };
 
 // Returns the ids of the categories a list request may show:
-//  - no ?category  -> every (active) category
-//  - ?category=shoes -> "shoes" + all its sub-categories (any depth), so browsing
-//    "Shoes" also shows products in "Shoes > Running".
-// Categories are a small collection, so loading them all and walking the tree in JS is fine.
+//  - no ?category  -> every category (public: only those whose whole branch is active)
+//  - ?category=shoes -> "shoes" + all its sub-categories, so browsing "Shoes" also shows
+//    products in "Shoes > Running". A hidden category hides its whole branch.
 const getCategoryIds = async (categorySlug, { onlyActive }) => {
-  const categories = await Category.find(onlyActive ? { isActive: true } : {})
-    .select('_id slug parent')
-    .lean();
-  if (!categorySlug) return categories.map((c) => c._id);
+  const tree = await CategoryServices.loadCategoryIndex();
+  const visible = (c) => !onlyActive || tree.isBranchActive(c);
 
-  const root = categories.find((c) => c.slug === categorySlug);
-  if (!root) return []; // unknown/inactive category -> no products
+  if (!categorySlug) return tree.all().filter(visible).map((c) => c._id);
 
-  const ids = [root._id];
-  for (let i = 0; i < ids.length; i++) {
-    // ids grows while we loop: each child we find gets its own children checked later.
-    const parentId = ids[i].toString();
-    categories.filter((c) => c.parent?.toString() === parentId).forEach((c) => ids.push(c._id));
-  }
-  return ids;
+  const root = tree.all().find((c) => c.slug === categorySlug);
+  if (!root || !visible(root)) return []; // unknown/hidden category -> no products
+  return tree.descendantsOf(root).filter(visible).map((c) => c._id);
 };
 
 // Shared by the public list and the admin list. `admin: true` also shows inactive products/categories.
@@ -139,12 +133,15 @@ const getAllProductsForAdmin = (query) => queryProducts(query, { admin: true });
 
 const getProductBySlug = async (slug) => {
   const product = await Product.findOne({ slug, isActive: true, minPrice: { $ne: null } }).populate(
-    'category',
-    `${CATEGORY_FIELDS} isActive`,
+    categoryBranchPopulate(),
   );
-  // Hide products whose category was deactivated too.
-  if (!product || !product.category?.isActive) throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
-  return toPublicProduct(product);
+  // Hide products whose category (or a category above it) was deactivated too.
+  if (!product || !isPopulatedBranchActive(product.category)) {
+    throw new AppError(httpStatus.NOT_FOUND, 'Product not found');
+  }
+  const data = toPublicProduct(product);
+  data.category = { _id: product.category._id, name: product.category.name, slug: product.category.slug };
+  return data;
 };
 
 // Admin edit screen: everything, including inactive variants and the hasBeenOrdered flags.

@@ -19,7 +19,7 @@ const getOrderById = async (req, res) => {
 };
 
 const cancelMyOrder = async (req, res) => {
-  const order = await OrderServices.cancelMyOrder(req.user._id, req.params.id);
+  const order = await OrderServices.cancelMyOrder(req.user._id, req.params.id, req.body?.reason);
   sendResponse(res, { message: 'Order cancelled', data: order });
 };
 
@@ -29,8 +29,13 @@ const getAllOrders = async (req, res) => {
 };
 
 const updateOrderStatus = async (req, res) => {
-  const order = await OrderServices.updateOrderStatus(req.params.id, req.body.status);
+  const order = await OrderServices.updateOrderStatus(req.user._id, req.params.id, req.body);
   sendResponse(res, { message: `Order marked as ${order.status}`, data: order });
+};
+
+const updateShipment = async (req, res) => {
+  const order = await OrderServices.updateShipment(req.params.id, req.body);
+  sendResponse(res, { message: 'Shipment details updated', data: order });
 };
 
 export const OrderControllers = {
@@ -40,4 +45,5 @@ export const OrderControllers = {
   cancelMyOrder,
   getAllOrders,
   updateOrderStatus,
+  updateShipment,
 };

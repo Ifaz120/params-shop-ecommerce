@@ -341,7 +341,7 @@ describe('DELETE /products/:id', () => {
   it('deletes an unordered product and removes it from carts', async () => {
     const product = await createOk(simpleProduct());
     const { user } = await registerCustomer();
-    await Cart.create({ user: user._id, items: [{ product: product._id, quantity: 1 }] });
+    await Cart.create({ user: user._id, items: [{ product: product._id, variant: product.variants[0]._id, quantity: 1 }] });
 
     await asAdmin('delete', `/${product._id}`).expect(200);
     expect(await Product.exists({ _id: product._id })).toBeNull();
