@@ -1,0 +1,87 @@
+'use client';
+// The right end of the navbar: "Login" for visitors, your name and a small menu once logged in.
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useAuth } from '@/components/auth/AuthProvider';
+import { UserIcon } from '@/components/icons';
+import { authHref, safeNext } from '@/lib/redirect';
+
+export default function AccountMenu() {
+  const { status, user, logOut } = useAuth();
+  const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const router = useRouter();
+
+  // Which page the menu was opened on: moving to another page closes it by itself.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const [problem, setProblem] = useState('');
+  const box = useRef<HTMLDivElement>(null);
+  const open = openOn === pathname;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpenOn(null);
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenOn(null);
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => () => setOpenOn(null), []);
+
+  if (status === 'loading') return <AccountPlaceholder />;
+
+  if (status === 'guest') {
+    // On the login/register pages keep the ?next= that is already there.
+    const here = pathname === '/login' || pathname === '/register'
+      ? safeNext(new URLSearchParams(search).get('next'))
+      : safeNext(search ? `${pathname}?${search}` : pathname);
+    return (
+      <Link href={authHref('/login', here)} className="btn btn-ghost btn-sm gap-2">
+        <UserIcon />
+        <span className="hidden sm:inline">Login</span>
+      </Link>
+    );
+  }
+
+  const onLogOut = async () => {
+    setProblem('');
+    try {
+      await logOut();
+      setOpenOn(null);
+      router.push('/login?loggedOut=1');
+    } catch {
+      setProblem('Could not log out. Please try again.');
+    }
+  };
+
+  return (
+    <div ref={box} className="relative">
+      <button type="button" onClick={() => setOpenOn(open ? null : pathname)} aria-expanded={open}
+        aria-label="Account menu" className="btn btn-ghost btn-sm gap-1.5">
+        <UserIcon />
+        <span className="hidden max-w-28 truncate sm:inline">{user.name.split(' ')[0]}</span>
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div className="swap-in absolute top-11 right-0 z-10 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-base-300 bg-base-200 p-2 shadow-lg">
+          <div className="mb-1 border-b border-base-300 px-3 py-2 break-words">
+            <p className="font-semibold">{user.name}</p>
+            <p className="text-sm break-all text-base-content/70">{user.email}</p>
+          </div>
+          <button type="button" onClick={onLogOut} className="btn btn-ghost btn-sm w-full justify-start">
+            Log out
+          </button>
+          {problem && <p role="alert" className="px-3 py-1 text-sm text-error">{problem}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Holds the space while we check, so the navbar doesn't jump.
+export const AccountPlaceholder = () => <div className="skeleton h-8 w-10 rounded-full sm:w-20" aria-hidden="true" />;

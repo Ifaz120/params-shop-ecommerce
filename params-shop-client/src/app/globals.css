@@ -19,6 +19,8 @@
   --color-primary-content: #ffffff;
   --color-accent: #f5b220;
   --color-accent-content: #241a00;
+  --color-error: #b3261e;
+  --color-error-content: #ffffff;
 }
 @plugin "daisyui/theme" {
   name: "dark";
@@ -32,6 +34,8 @@
   --color-primary-content: #11163a;
   --color-accent: #f5b220;
   --color-accent-content: #241a00;
+  --color-error: #ffb4ab;
+  --color-error-content: #3b0907;
 }
 
 /* Soft backgrounds behind products and categories. */

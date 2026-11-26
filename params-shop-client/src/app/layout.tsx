@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
 import { siteConfig } from '@/config/site';
+import AuthProvider from '@/components/auth/AuthProvider';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
 import './globals.css';
@@ -34,9 +35,11 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-base-100 text-base-content">
-        <Navbar />
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">{children}</main>
-        <Footer />
+        <AuthProvider>
+          <Navbar />
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">{children}</main>
+          <Footer />
+        </AuthProvider>
       </body>
     </html>
   );
