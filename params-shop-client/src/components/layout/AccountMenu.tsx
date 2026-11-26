@@ -73,6 +73,9 @@ export default function AccountMenu() {
             <p className="font-semibold">{user.name}</p>
             <p className="text-sm break-all text-base-content/70">{user.email}</p>
           </div>
+          <Link href="/orders" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
+            My orders
+          </Link>
           <button type="button" onClick={onLogOut} className="btn btn-ghost btn-sm w-full justify-start">
             Log out
           </button>

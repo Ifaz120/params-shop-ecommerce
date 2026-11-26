@@ -1,0 +1,39 @@
+// How orders are shown to customers. Plain values and functions, no React.
+import type { OrderStatus } from '../types/order';
+
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: 'Waiting for confirmation',
+  confirmed: 'Confirmed',
+  shipped: 'On the way',
+  delivered: 'Delivered',
+  cancelled: 'Cancelled',
+  returned: 'Returned',
+};
+
+// daisyUI badge colour for each status.
+export const STATUS_BADGE: Record<OrderStatus, string> = {
+  pending: 'badge-warning',
+  confirmed: 'badge-info',
+  shipped: 'badge-primary',
+  delivered: 'badge-success',
+  cancelled: 'badge-neutral',
+  returned: 'badge-neutral',
+};
+
+// The normal journey of an order, for the progress bar.
+export const ORDER_STEPS: OrderStatus[] = ['pending', 'confirmed', 'shipped', 'delivered'];
+
+// Same rule as the server: customers may cancel only before the shop confirms.
+export const canCancel = (status: OrderStatus) => status === 'pending';
+
+// Bangladesh time, whatever the visitor's computer is set to. "27 Nov 2026, 3:05 pm"
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+  timeZone: 'Asia/Dhaka',
+});
+export const formatDate = (iso: string) => dateFormat.format(new Date(iso));

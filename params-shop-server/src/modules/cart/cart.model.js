@@ -17,6 +17,9 @@ const cartSchema = new Schema(
   {
     user: { type: Schema.Types.ObjectId, ref: 'User', required: true, unique: true },
     items: { type: [cartItemSchema], default: [] },
+    // Set while an order is being placed from this cart, so two checkouts at once (double click,
+    // two tabs) can't both turn the same cart into an order. Expires on its own after a crash.
+    checkoutLockedUntil: { type: Date, default: null },
   },
   { timestamps: true },
 );

@@ -96,7 +96,19 @@ const paginate = (query, defaultLimit) => {
 
 // ---------- Customer ----------
 
-const createOrder = async (userId, { deliveryAddress, paymentMethod }) => {
+// Two checkouts of the same cart at the same moment would create two orders: the lock stops that.
+const createOrder = async (userId, payload) => {
+  if (!(await CartServices.lockForCheckout(userId))) {
+    throw new AppError(httpStatus.CONFLICT, 'Your order is already being placed. Please wait a moment.');
+  }
+  try {
+    return await placeOrderFromCart(userId, payload);
+  } finally {
+    await CartServices.unlockCheckout(userId);
+  }
+};
+
+const placeOrderFromCart = async (userId, { deliveryAddress, paymentMethod }) => {
   // 1. Read the cart with LIVE prices & stock (same view the cart page shows).
   const cart = await CartServices.getCart(userId);
   if (cart.items.length === 0) throw new AppError(httpStatus.BAD_REQUEST, 'Your cart is empty');

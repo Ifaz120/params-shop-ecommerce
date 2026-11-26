@@ -166,6 +166,33 @@ describe('POST /orders — checkout', () => {
     expect(await Order.countDocuments()).toBe(1);
   });
 
+  it('turns one cart into one order, even when checkout is sent twice at once (double click, two tabs)', async () => {
+    await addToCart(customer.accessToken, small, 1);
+    const results = await Promise.all([checkout(customer.accessToken), checkout(customer.accessToken)]);
+
+    expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(await Order.countDocuments()).toBe(1);
+    expect(await variantStock(small)).toBe(4); // taken once
+  });
+
+  it('releases the checkout lock when an order fails, so the next try works', async () => {
+    await addToCart(customer.accessToken, small, 1);
+    await Product.updateOne({ _id: product._id, 'variants._id': small._id }, { $set: { 'variants.$.stock': 0 } });
+    await checkout(customer.accessToken).expect(400);
+
+    await Product.updateOne({ _id: product._id, 'variants._id': small._id }, { $set: { 'variants.$.stock': 5 } });
+    await checkout(customer.accessToken).expect(201);
+  });
+
+  it('ignores a checkout lock left behind by a crash once it has expired', async () => {
+    await addToCart(customer.accessToken, small, 1);
+    await Cart.updateOne({}, { $set: { checkoutLockedUntil: new Date(Date.now() + 60_000) } });
+    await checkout(customer.accessToken).expect(409);
+
+    await Cart.updateOne({}, { $set: { checkoutLockedUntil: new Date(Date.now() - 1) } });
+    await checkout(customer.accessToken).expect(201);
+  });
+
   it('gives every order a different number, even at the same moment', async () => {
     await Product.updateOne({ _id: product._id, 'variants._id': small._id }, { $set: { 'variants.$.stock': 100 } });
     const customers = await Promise.all(Array.from({ length: 5 }, () => signInCustomer()));

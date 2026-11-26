@@ -158,4 +158,27 @@ const clearCart = async (userId) => {
   return buildCartView(null);
 };
 
-export const CartServices = { getCart, addItem, updateItemQuantity, removeItem, clearCart, buildCartView };
+// Only one checkout per cart at a time. Atomic: of two requests arriving together, one gets the lock.
+// Returns false if another checkout holds it. (No cart yet -> true; the order will say the cart is empty.)
+const CHECKOUT_LOCK_MS = 60_000;
+const lockForCheckout = async (userId) => {
+  const now = new Date();
+  const locked = await Cart.findOneAndUpdate(
+    { user: userId, $or: [{ checkoutLockedUntil: null }, { checkoutLockedUntil: { $lte: now } }] },
+    { $set: { checkoutLockedUntil: new Date(now.getTime() + CHECKOUT_LOCK_MS) } },
+  );
+  return Boolean(locked) || !(await Cart.exists({ user: userId }));
+};
+
+const unlockCheckout = (userId) => Cart.updateOne({ user: userId }, { $set: { checkoutLockedUntil: null } });
+
+export const CartServices = {
+  getCart,
+  addItem,
+  updateItemQuantity,
+  removeItem,
+  clearCart,
+  buildCartView,
+  lockForCheckout,
+  unlockCheckout,
+};
