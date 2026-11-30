@@ -10,7 +10,11 @@ import { formatDate } from '@/lib/orders';
 import { authFetch } from '@/lib/session';
 import type { AdminUserDetails } from '@/types/user';
 import AdminStatusBadge from './AdminStatusBadge';
-import { card, primary, small } from './formStyles';
+import AdminHeader from './AdminHeader';
+import Avatar from './Avatar';
+import { card, heading, primary, secondary, small } from './formStyles';
+import { PhoneIcon } from './icons';
+import Pill from './Pill';
 
 export default function AdminCustomerDetails({ userId }: { userId: string }) {
   const path = /^[0-9a-f]{24}$/i.test(userId) ? `/users/${userId}` : null;
@@ -60,18 +64,28 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
 
   return (
     <>
-      <p className="mb-2 text-sm">
-        <Link href="/admin/customers" className="link link-primary font-semibold">← All customers</Link>
-      </p>
-      <div className="mb-1 flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-3xl font-bold tracking-tight break-words sm:text-4xl">{user.name}</h1>
-        {user.isBlocked && <span className="badge badge-error h-auto py-1 font-semibold">Blocked</span>}
-        {user.role === 'admin' && <span className="badge badge-neutral h-auto py-1">Admin</span>}
-      </div>
-      <p className="mb-6 text-sm break-all text-base-content/70">
-        {user.email}
-        {user.phone && ` · ${user.phone}`} · Joined {formatDate(user.createdAt)}
-      </p>
+      <AdminHeader back={{ href: '/admin/customers', label: 'Customers' }} title={user.name}
+        badge={user.isBlocked ? <Pill tone="bad">Blocked</Pill> : user.role === 'admin' && <Pill>Admin</Pill>} />
+
+      <section className={`${card} mb-4`}>
+        <div className="flex items-center gap-3">
+          <Avatar name={user.name} large />
+          <p className="min-w-0 text-sm text-base-content/70">
+            <span className="block break-all text-base-content">{user.email}</span>
+            {user.phone && <span className="block">{user.phone}</span>}
+            <span className="block">Joined {formatDate(user.createdAt)}</span>
+          </p>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {user.phone && (
+            <a href={`tel:${user.phone}`} className="press btn btn-accent h-12 flex-1 rounded-full sm:flex-none">
+              <PhoneIcon />
+              Call
+            </a>
+          )}
+          <a href={`mailto:${user.email}`} className={`${secondary} flex-1 sm:flex-none`}>Email</a>
+        </div>
+      </section>
 
       <ul className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
@@ -80,16 +94,16 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
           ['Cancelled', String(stats.cancelled)],
           ['Returned', String(stats.returned)],
         ].map(([name, amount]) => (
-          <li key={name} className="min-w-0 rounded-3xl bg-base-200 p-3.5 sm:p-5">
+          <li key={name} className="surface min-w-0 p-3.5 sm:p-4">
             <p className="text-sm text-base-content/70">{name}</p>
             <p className="mt-1 font-display text-lg font-bold break-words tabular-nums sm:text-2xl">{amount}</p>
           </li>
         ))}
       </ul>
 
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6">
         <section className={card}>
-          <h2 className="mb-3 font-display text-xl font-bold">Orders</h2>
+          <h2 className={heading}>Orders</h2>
           {user.recentOrders.length ? (
             <ul className="divide-y divide-base-300">
               {user.recentOrders.map((order) => (
@@ -118,7 +132,7 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
           )}
         </section>
 
-        <div className="space-y-6">
+        <div className="space-y-4">
           <section className={`${card} break-words`}>
             <h2 className="mb-3 font-bold">Saved addresses</h2>
             {user.addresses.length ? (
@@ -156,7 +170,7 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
                 </button>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => setBlocked(true)} className="press btn btn-sm btn-error rounded-full">
+                  <button type="button" disabled={busy} onClick={() => setBlocked(true)} className="press btn btn-sm btn-error h-10 rounded-full">
                     Yes, block
                   </button>
                   <button type="button" disabled={busy} onClick={() => setAsking(false)} className={small}>

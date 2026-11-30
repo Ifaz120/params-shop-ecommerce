@@ -1,6 +1,7 @@
 'use client';
 // /admin/orders: every order, newest first, 20 per page. Filter by status, search by Order Number or phone.
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
@@ -8,44 +9,35 @@ import { ADMIN_STATUS_LABEL, orderListQuery, readOrderFilters, STATUSES } from '
 import { formatPrice } from '@/lib/format';
 import { formatDate } from '@/lib/orders';
 import type { AdminOrder } from '@/types/order';
+import AdminHeader, { iconButton } from './AdminHeader';
 import AdminStatusBadge from './AdminStatusBadge';
+import { chip, chipRow } from './formStyles';
+import { ChevronIcon, RefreshIcon } from './icons';
+import Pager from './Pager';
+import SearchBar from './SearchBar';
 
 const BASE = '/admin/orders';
-const chip =
-  'press btn btn-sm rounded-full border-0 bg-base-200 whitespace-nowrap aria-[current=page]:bg-primary aria-[current=page]:text-primary-content';
-const pageButton = 'press btn rounded-full border-base-300 bg-base-200';
-
 export default function AdminOrderList() {
   const router = useRouter();
   const { status, search, page } = readOrderFilters(useSearchParams());
   const { value, reload } = useMyData<AdminOrder[]>(`/orders${orderListQuery({ status, search, page })}`);
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const text = String(new FormData(event.currentTarget).get('search') ?? '').trim();
-    // A search looks through every status: you rarely know it when a customer calls.
-    router.push(`${BASE}${orderListQuery({ search: text })}`);
-  };
-
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Orders</h1>
-        <button type="button" onClick={reload} className="press btn btn-sm rounded-full border-base-300 bg-base-200">
-          Refresh
+      <AdminHeader title="Orders"
+        subtitle={value && typeof value === 'object' && value.meta
+          ? `${value.meta.total} ${value.meta.total === 1 ? 'order' : 'orders'}` : ' '}>
+        <button type="button" onClick={reload} className={iconButton} aria-label="Refresh">
+          <RefreshIcon />
         </button>
-      </div>
+      </AdminHeader>
 
-      {/* key: when the URL changes (Back, "Clear"), the box shows what is really being searched. */}
-      <form key={search} onSubmit={submit} role="search" className="mb-3 flex gap-2">
-        <input name="search" type="search" defaultValue={search} maxLength={50} aria-label="Order number or phone"
-          placeholder="Order number or phone" className="input min-w-0 flex-1 rounded-full border-base-300 bg-base-200 text-base sm:max-w-sm" />
-        <button type="submit" className="press btn btn-primary rounded-full">
-          Search
-        </button>
-      </form>
+      {/* A search looks through every status: you rarely know it when a customer calls. */}
+      <SearchBar value={search} label="Order number or phone" maxLength={50}
+        onSearch={(text) => router.push(`${BASE}${orderListQuery({ search: text })}`)} />
 
-      <nav aria-label="Filter by status" className="mb-5 flex flex-wrap gap-2">
+      {/* One row that scrolls sideways on a phone, instead of stacking up. */}
+      <nav aria-label="Filter by status" className={chipRow}>
         {[undefined, ...STATUSES].map((s) => (
           <Link key={s ?? 'all'} href={`${BASE}${orderListQuery({ status: s, search })}`}
             aria-current={s === status ? 'page' : undefined} className={chip}>
@@ -76,52 +68,46 @@ export default function AdminOrderList() {
         </StatusMessage>
       ) : (
         <>
-          <p className="mb-3 text-sm text-base-content/70">
-            {value.meta?.total} {value.meta?.total === 1 ? 'order' : 'orders'}
-          </p>
-          <ul className="space-y-3">
+          <ul className="surface divide-y divide-base-300/70 overflow-hidden">
             {value.data.map((order) => {
               const count = order.items.reduce((n, item) => n + item.quantity, 0);
-              const { fullName, phone, district } = order.deliveryAddress;
+              const { fullName, district } = order.deliveryAddress;
+              const image = order.items[0]?.image;
               return (
                 <li key={order._id}>
                   <Link href={`${BASE}/${order._id}`}
-                    className="press flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-base-200 p-4 break-words hover:bg-base-300/40 sm:p-5">
-                    <div className="min-w-0 flex-1 basis-56">
-                      <p className="font-mono font-bold whitespace-nowrap">{order.orderNumber}</p>
-                      <p className="text-sm">
-                        {fullName} · {phone}
-                      </p>
-                      <p className="text-sm text-base-content/70">
-                        {district} · {formatDate(order.createdAt)} · {count} {count === 1 ? 'item' : 'items'}
-                      </p>
-                    </div>
-                    <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end">
-                      <AdminStatusBadge status={order.status} />
-                      <p className="font-semibold tabular-nums">{formatPrice(order.totalPrice)}</p>
-                    </div>
+                    className="flex items-center gap-3 p-3 break-words transition-colors hover:bg-base-300/30 active:bg-base-300/50 sm:p-4">
+                    {/* The first item's photo; a "+2" says there are more lines. */}
+                    <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-base-300/60">
+                      {image && <Image src={image} alt="" fill sizes="56px" unoptimized className="object-cover" />}
+                      {order.items.length > 1 && (
+                        <span className="absolute right-0 bottom-0 rounded-tl-xl bg-base-200 px-1.5 text-xs font-bold">
+                          +{order.items.length - 1}
+                        </span>
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="truncate font-semibold">{fullName}</span>
+                        <span className="font-semibold tabular-nums">{formatPrice(order.totalPrice)}</span>
+                      </span>
+                      <span className="block text-sm text-base-content/70">
+                        <span className="font-mono whitespace-nowrap">{order.orderNumber}</span> · {district} · {count}{' '}
+                        {count === 1 ? 'item' : 'items'}
+                      </span>
+                      <span className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <AdminStatusBadge status={order.status} />
+                        <span className="text-xs text-base-content/60">{formatDate(order.createdAt)}</span>
+                      </span>
+                    </span>
+                    <ChevronIcon className="hidden size-4 text-base-content/40 sm:block" />
                   </Link>
                 </li>
               );
             })}
           </ul>
-          {(value.meta?.totalPages ?? 1) > 1 && (
-            <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              {page > 1 && (
-                <Link href={`${BASE}${orderListQuery({ status, search, page: page - 1 })}`} className={pageButton}>
-                  Newer
-                </Link>
-              )}
-              <span className="text-sm text-base-content/70">
-                Page {page} of {value.meta?.totalPages}
-              </span>
-              {page < (value.meta?.totalPages ?? 1) && (
-                <Link href={`${BASE}${orderListQuery({ status, search, page: page + 1 })}`} className={pageButton}>
-                  Older
-                </Link>
-              )}
-            </nav>
-          )}
+          <Pager page={page} totalPages={value.meta?.totalPages} previous="Newer" next="Older"
+            href={(p) => `${BASE}${orderListQuery({ status, search, page: p })}`} />
         </>
       )}
     </>

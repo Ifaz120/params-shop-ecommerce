@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { readOptions, splitList } from '@/lib/adminProducts';
 import type { Product } from '@/types/product';
-import { card, field, label, primary, secondary, small } from './formStyles';
+import { card, heading, field, label, primary, secondary, small } from './formStyles';
 import OptionsBuilder, { buildBody, type Build } from './OptionsBuilder';
 import type { Save } from './ProductVariants';
 
@@ -33,7 +33,7 @@ export default function ProductOptions({ product, busy, save }: Props) {
 
   return (
     <section className={card}>
-      <h2 className="mb-3 font-display text-xl font-bold">Options</h2>
+      <h2 className={heading}>Options</h2>
 
       {build ? (
         <form onSubmit={rebuild} aria-label="Rebuild options" className="space-y-4">

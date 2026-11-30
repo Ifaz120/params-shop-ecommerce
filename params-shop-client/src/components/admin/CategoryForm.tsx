@@ -5,6 +5,7 @@ import { parentChoices } from '@/lib/adminCategories';
 import { ApiError } from '@/lib/api';
 import { authFetch } from '@/lib/session';
 import type { AdminCategory } from '@/types/category';
+import { field, label, primary, secondary, select, small } from './formStyles';
 import UploadButton from './UploadButton';
 
 type Props = {
@@ -14,9 +15,6 @@ type Props = {
   onSaved: (message: string) => Promise<void>;
   onCancel: () => void;
 };
-
-const field = 'input w-full rounded-full border-base-300 bg-base-100 text-base';
-const label = 'mb-1.5 block text-sm font-semibold';
 
 export default function CategoryForm({ all, category, parentId = '', onSaved, onCancel }: Props) {
   const [name, setName] = useState(category?.name ?? '');
@@ -53,18 +51,18 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
 
   return (
     <form onSubmit={submit} aria-label={category ? `Edit ${category.name}` : 'New category'}
-      className="space-y-3 rounded-3xl border border-base-300 bg-base-200 p-4 sm:p-5">
-      <h2 className="font-bold">{category ? `Edit ${category.name}` : 'New category'}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      className="space-y-3">
+      <h2 className="font-display text-lg font-bold break-words">{category ? `Edit ${category.name}` : 'New category'}</h2>
+      <div className="grid gap-3">
         <label className="block min-w-0">
           <span className={label}>Name</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60} autoFocus
+          <input value={name} onChange={(e) => setName(e.target.value)} required minLength={2} maxLength={60}
             className={field} />
         </label>
         <label className="block min-w-0">
           <span className={label}>Inside</span>
           <select value={parent} onChange={(e) => setParent(e.target.value)}
-            className="select w-full rounded-full border-base-300 bg-base-100 text-base">
+            className={select}>
             <option value="">Nothing (top level)</option>
             {parentChoices(all, category).map((row) => (
               <option key={row.category._id} value={row.category._id}>
@@ -84,7 +82,7 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
           <UploadButton text={image ? 'Replace picture' : 'Upload picture'} onUploaded={([url]) => setImage(url)}
             onUploading={setUploading} />
           {image && (
-            <button type="button" onClick={() => setImage('')} className="press btn btn-sm rounded-full border-base-300 bg-base-100">
+            <button type="button" onClick={() => setImage('')} className={small}>
               Remove
             </button>
           )}
@@ -101,11 +99,11 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy || uploading} className="press btn btn-primary rounded-full">
+        <button type="submit" disabled={busy || uploading} className={`${primary} flex-1`}>
           {busy && <span className="loading loading-spinner loading-sm" />}
           {category ? 'Save changes' : 'Add category'}
         </button>
-        <button type="button" onClick={onCancel} disabled={busy} className="press btn rounded-full border-base-300 bg-base-100">
+        <button type="button" onClick={onCancel} disabled={busy} className={secondary}>
           Cancel
         </button>
       </div>

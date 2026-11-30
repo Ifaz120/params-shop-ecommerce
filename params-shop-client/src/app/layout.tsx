@@ -1,6 +1,7 @@
 // ROOT LAYOUT: wraps every page. Navbar + footer live here, so they stay
 // on screen (and keep their state) while you navigate between pages.
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
 import { siteConfig } from '@/config/site';
 import { getStore } from '@/lib/store';
@@ -8,6 +9,7 @@ import AuthProvider from '@/components/auth/AuthProvider';
 import CartProvider from '@/components/cart/CartProvider';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
+import HideOnAdmin from '@/components/layout/HideOnAdmin';
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'] });
@@ -45,7 +47,12 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
           <CartProvider>
             <Navbar />
             <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8">{children}</main>
-            <Footer />
+            {/* <Suspense>: on pages like /products/[slug] the path is only known at request time. */}
+            <Suspense fallback={<Footer />}>
+              <HideOnAdmin>
+                <Footer />
+              </HideOnAdmin>
+            </Suspense>
           </CartProvider>
         </AuthProvider>
       </body>

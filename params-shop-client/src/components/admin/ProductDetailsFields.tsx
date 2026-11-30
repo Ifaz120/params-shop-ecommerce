@@ -4,7 +4,7 @@ import { useMyData } from '@/components/orders/useMyData';
 import { categoryRows } from '@/lib/adminCategories';
 import type { DetailsDraft } from '@/lib/adminProducts';
 import type { AdminCategory } from '@/types/category';
-import { field, label } from './formStyles';
+import { field, label, select } from './formStyles';
 import ProductPictures from './ProductPictures';
 
 type Props = {
@@ -35,7 +35,7 @@ export default function ProductDetailsFields({ draft, onChange, onUploading }: P
         <label className="block min-w-0">
           <span className={label}>Category</span>
           <select value={draft.category} onChange={(e) => set({ category: e.target.value })} required
-            className="select w-full rounded-full border-base-300 bg-base-100 text-base">
+            className={select}>
             <option value="" disabled>
               {value === null ? 'Loading…' : rows.length ? 'Choose a category' : 'No categories available'}
             </option>
@@ -57,16 +57,16 @@ export default function ProductDetailsFields({ draft, onChange, onUploading }: P
         <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} className={field} />
       </label>
       <ProductPictures images={draft.images} onChange={onChange} onUploading={onUploading} />
-      <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <label className="flex items-center gap-2">
+      <div className="divide-y divide-base-300/70 rounded-2xl border border-base-300">
+        <label className="flex min-h-14 items-center justify-between gap-3 px-4">
+          Visible to customers
           <input type="checkbox" className="toggle toggle-primary" checked={draft.isActive}
             onChange={(e) => set({ isActive: e.target.checked })} />
-          Visible to customers
         </label>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-14 items-center justify-between gap-3 px-4">
+          Featured on the home page
           <input type="checkbox" className="toggle toggle-primary" checked={draft.isFeatured}
             onChange={(e) => set({ isFeatured: e.target.checked })} />
-          Featured on the home page
         </label>
       </div>
     </div>

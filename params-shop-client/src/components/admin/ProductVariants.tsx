@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { comboKey, combinations, comboTitle, draftOf, emptyVariant, variantBody, variantChanges } from '@/lib/adminProducts';
 import type { Product, ProductVariant } from '@/types/product';
-import { card, label, primary, small } from './formStyles';
+import { card, heading, select, label, primary, small } from './formStyles';
+import Pill from './Pill';
 import VariantFields from './VariantFields';
 
 // Sends one change to the server. Resolves to true when it was saved.
@@ -17,7 +18,7 @@ export default function ProductVariants({ product, busy, save }: Props) {
 
   return (
     <section className={card}>
-      <h2 className="mb-3 font-display text-xl font-bold">Variants</h2>
+      <h2 className={heading}>Variants</h2>
       <ul className="space-y-3">
         {product.variants.map((v) => (
           // key: when the server's values change (a sale, a save), the row shows the new ones.
@@ -50,12 +51,12 @@ function VariantRow({ product, variant, busy, save }: Props & { variant: Product
         }}>
         <p className="mb-2 flex flex-wrap items-center gap-2 font-semibold break-all">
           {title}
-          {!variant.isActive && <span className="badge badge-sm badge-neutral h-auto py-0.5">Not on sale</span>}
-          {variant.isActive && variant.stock === 0 && <span className="badge badge-sm badge-error h-auto py-0.5">Sold out</span>}
+          {!variant.isActive && <Pill>Not on sale</Pill>}
+          {variant.isActive && variant.stock === 0 && <Pill tone="bad">Sold out</Pill>}
         </p>
         <VariantFields name={title} draft={draft} onChange={setDraft} />
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="submit" disabled={busy || !dirty} className="press btn btn-sm btn-primary rounded-full">
+          <button type="submit" disabled={busy || !dirty} className="press btn btn-sm btn-primary h-10 rounded-full px-5">
             Save
           </button>
           <button type="button" disabled={busy} className={small} aria-label={`${variant.isActive ? 'Stop selling' : 'Sell'} ${title}`}
@@ -73,7 +74,7 @@ function VariantRow({ product, variant, busy, save }: Props & { variant: Product
           )}
           {asking && (
             <>
-              <button type="button" disabled={busy} className="press btn btn-sm btn-error rounded-full"
+              <button type="button" disabled={busy} className="press btn btn-sm btn-error h-10 rounded-full"
                 onClick={() => save(path, 'DELETE', undefined, `${title} deleted.`)}>
                 Yes, delete
               </button>
@@ -102,7 +103,7 @@ function AddVariant({ product, missing, busy, save }: Props & { missing: string[
       <label className="block sm:max-w-xs">
         <span className={label}>Add a variant</span>
         <select value={chosen} onChange={(e) => setChosen(Number(e.target.value))} aria-label="New combination"
-          className="select w-full rounded-full border-base-300 bg-base-100 text-base">
+          className={select}>
           {missing.map((combo, i) => (
             <option key={comboKey(combo)} value={i}>
               {comboTitle(combo)}

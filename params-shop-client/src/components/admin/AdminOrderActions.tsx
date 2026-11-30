@@ -13,7 +13,7 @@ type Props = {
   onDone: (message: { text: string; isError: boolean }) => Promise<void>;
 };
 
-const card = 'rounded-3xl bg-base-200 p-5 break-words sm:p-6';
+const card = 'surface p-4 break-words sm:p-6';
 const field = 'input w-full rounded-full border-base-300 bg-base-100 text-base';
 
 function useSave(order: AdminOrder, onDone: Props['onDone']) {
@@ -77,7 +77,7 @@ export function StatusActions({ order, onDone }: Props) {
           <div className="space-y-2">
             {actions.map((a) => (
               <button key={a.to} type="button" onClick={() => setChosen(a.to)}
-                className={`press btn w-full rounded-full ${a.danger ? 'border-error text-error' : 'btn-primary'}`}>
+                className={`press btn btn-lg w-full rounded-full text-base ${a.danger ? 'border-0 bg-error/10 text-error' : 'btn-primary'}`}>
                 {a.label}
               </button>
             ))}

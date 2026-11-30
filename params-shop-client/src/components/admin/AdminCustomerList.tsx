@@ -6,12 +6,15 @@ import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { formatDate } from '@/lib/orders';
 import type { AdminUser } from '@/types/user';
-import { primary, small } from './formStyles';
+import AdminHeader from './AdminHeader';
+import Avatar from './Avatar';
+import { chip, chipRow, list, listRow, primary } from './formStyles';
+import { ChevronIcon } from './icons';
+import Pager from './Pager';
+import Pill from './Pill';
+import SearchBar from './SearchBar';
 
 const BASE = '/admin/customers';
-const chip =
-  'press btn btn-sm rounded-full border-0 bg-base-200 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content';
-
 const listHref = ({ search = '', blocked = false, page = 1 }) => {
   const params = new URLSearchParams();
   if (search) params.set('search', search);
@@ -35,22 +38,14 @@ export default function AdminCustomerList() {
   });
   const { value, reload } = useMyData<AdminUser[]>(`/users?${query}`);
 
-  const submit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    router.push(listHref({ search: String(new FormData(event.currentTarget).get('search') ?? '').trim() }));
-  };
-
   return (
     <>
-      <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl">Customers</h1>
-      <form key={search} onSubmit={submit} role="search" className="mb-3 flex gap-2">
-        <input name="search" type="search" defaultValue={search} maxLength={100} aria-label="Name, email or phone"
-          placeholder="Name, email or phone" className="input min-w-0 flex-1 rounded-full border-base-300 bg-base-200 text-base sm:max-w-sm" />
-        <button type="submit" className={primary}>
-          Search
-        </button>
-      </form>
-      <nav aria-label="Filter customers" className="mb-5 flex gap-2">
+      <AdminHeader title="Customers"
+        subtitle={value && typeof value === 'object' && value.meta
+          ? `${value.meta.total} ${value.meta.total === 1 ? 'customer' : 'customers'}` : ' '} />
+      <SearchBar value={search} label="Name, email or phone"
+        onSearch={(text) => router.push(listHref({ search: text }))} />
+      <nav aria-label="Filter customers" className={chipRow}>
         <Link href={listHref({ search })} aria-current={blocked ? undefined : 'page'} className={chip}>
           All
         </Link>
@@ -81,43 +76,28 @@ export default function AdminCustomerList() {
         </StatusMessage>
       ) : (
         <>
-          <p className="mb-3 text-sm text-base-content/70">
-            {value.meta?.total} {value.meta?.total === 1 ? 'customer' : 'customers'}
-          </p>
-          <ul className="space-y-3">
+          <ul className={list}>
             {value.data.map((user) => (
               <li key={user._id}>
-                <Link href={`${BASE}/${user._id}`}
-                  className="press flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-base-200 p-4 break-words hover:bg-base-300/40">
-                  <div className="min-w-0 flex-1 basis-56">
-                    <p className="font-semibold">{user.name}</p>
-                    <p className="text-sm break-all">{user.email}</p>
-                    <p className="text-sm text-base-content/70">
+                <Link href={`${BASE}/${user._id}`} className={listRow}>
+                  <Avatar name={user.name} />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-2 font-semibold">
+                      {user.name}
+                      {user.isBlocked && <Pill tone="bad">Blocked</Pill>}
+                    </span>
+                    <span className="block text-sm break-all text-base-content/70">{user.email}</span>
+                    <span className="block text-xs text-base-content/60">
                       {user.phone && `${user.phone} · `}Joined {formatDate(user.createdAt)}
-                    </p>
-                  </div>
-                  {user.isBlocked && <span className="badge badge-error h-auto py-1 font-semibold">Blocked</span>}
+                    </span>
+                  </span>
+                  <ChevronIcon className="size-4 text-base-content/40" />
                 </Link>
               </li>
             ))}
           </ul>
-          {(value.meta?.totalPages ?? 1) > 1 && (
-            <nav aria-label="Pagination" className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              {page > 1 && (
-                <Link href={listHref({ search, blocked, page: page - 1 })} className={small}>
-                  Newer
-                </Link>
-              )}
-              <span className="text-sm text-base-content/70">
-                Page {page} of {value.meta?.totalPages}
-              </span>
-              {page < (value.meta?.totalPages ?? 1) && (
-                <Link href={listHref({ search, blocked, page: page + 1 })} className={small}>
-                  Older
-                </Link>
-              )}
-            </nav>
-          )}
+          <Pager page={page} totalPages={value.meta?.totalPages} previous="Newer" next="Older"
+            href={(p) => listHref({ search, blocked, page: p })} />
         </>
       )}
     </>

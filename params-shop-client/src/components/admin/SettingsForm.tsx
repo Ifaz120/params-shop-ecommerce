@@ -6,20 +6,20 @@ import { SOCIAL, settingsBody, settingsDraft, type SettingsDraft } from '@/lib/a
 import { authFetch } from '@/lib/session';
 import type { AdminSettings } from '@/types/settings';
 import { card, field, label, primary, secondary, small } from './formStyles';
+import SaveBar from './SaveBar';
 import UploadButton from './UploadButton';
 
 type Props = {
   settings: AdminSettings;
-  saved: boolean;
   onEdit: () => void;
   onSaved: (next: AdminSettings) => void;
 };
 
 const money = { type: 'number', min: 0, step: 1, inputMode: 'numeric' as const };
-const heading = 'font-display text-xl font-bold';
+const heading = 'font-display text-lg font-bold tracking-tight';
 const hint = 'text-sm text-base-content/70';
 
-export default function SettingsForm({ settings, saved, onEdit, onSaved }: Props) {
+export default function SettingsForm({ settings, onEdit, onSaved }: Props) {
   const [draft, setDraft] = useState(() => settingsDraft(settings));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -54,7 +54,7 @@ export default function SettingsForm({ settings, saved, onEdit, onSaved }: Props
   };
 
   return (
-    <form onSubmit={submit} className="max-w-3xl space-y-6">
+    <form onSubmit={submit} className="max-w-3xl space-y-4">
       <section className={`${card} space-y-3`}>
         <h2 className={heading}>Delivery fees</h2>
         <p className={hint}>Used at checkout for new orders. Orders already placed keep their fee.</p>
@@ -111,18 +111,19 @@ export default function SettingsForm({ settings, saved, onEdit, onSaved }: Props
       {problem && (
         <p role="alert" className="text-sm font-medium break-words text-error">{problem}</p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={!changed || busy || uploading} className={primary}>
-          {busy && <span className="loading loading-spinner loading-sm" />}
-          Save settings
-        </button>
-        {changed && !busy && (
-          <button type="button" onClick={() => { setDraft(settingsDraft(settings)); setProblem(''); }} className={secondary}>
+      {/* Appears with the first change. */}
+      {(changed || uploading) && (
+        <SaveBar>
+          <button type="button" disabled={busy} onClick={() => { setDraft(settingsDraft(settings)); setProblem(''); }}
+            className={secondary}>
             Undo changes
           </button>
-        )}
-        <p role="status" className="text-sm font-medium text-success">{saved && !changed ? 'Settings saved.' : ''}</p>
-      </div>
+          <button type="submit" disabled={!changed || busy || uploading} className={`${primary} flex-1`}>
+            {busy && <span className="loading loading-spinner loading-sm" />}
+            Save settings
+          </button>
+        </SaveBar>
+      )}
     </form>
   );
 }
