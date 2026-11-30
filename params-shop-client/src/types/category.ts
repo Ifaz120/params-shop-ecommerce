@@ -8,7 +8,7 @@ export type Category = {
   name: string;
   slug: string;
   description?: string;
-  image?: string;
+  image?: string | null;
   parent: CategoryRef | null; // populated by the API
   isActive: boolean;
   createdAt: string;

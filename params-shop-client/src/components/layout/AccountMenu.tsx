@@ -73,6 +73,11 @@ export default function AccountMenu() {
             <p className="font-semibold">{user.name}</p>
             <p className="text-sm break-all text-base-content/70">{user.email}</p>
           </div>
+          {user.role === 'admin' && (
+            <Link href="/admin" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
+              Admin dashboard
+            </Link>
+          )}
           <Link href="/account" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
             My account
           </Link>

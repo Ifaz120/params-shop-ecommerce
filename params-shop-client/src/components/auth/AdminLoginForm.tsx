@@ -5,7 +5,7 @@ import AuthCard from './AuthCard';
 import { signInProblem, useAuthPage } from './useAuthPage';
 
 export default function AdminLoginForm() {
-  const { status, logIn, loggedOut } = useAuthPage();
+  const { status, logIn, loggedOut } = useAuthPage('/admin');
   const form = useRef<HTMLFormElement>(null);
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);

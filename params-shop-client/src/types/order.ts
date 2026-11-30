@@ -43,3 +43,10 @@ export type Order = {
 export type StoreSettings = {
   shipping: { insideDhakaFee: number; outsideDhakaFee: number; freeShippingThreshold: number | null };
 };
+
+// What admins get on top (GET /orders and /orders/<id>). The list doesn't populate changedBy.
+export type AdminOrder = Omit<Order, 'statusHistory'> & {
+  user: { _id: string; name: string; email: string; phone?: string | null } | null;
+  shippingZone: 'inside_dhaka' | 'outside_dhaka';
+  statusHistory: (Order['statusHistory'][number] & { changedBy?: { name: string; role: string } | string | null })[];
+};

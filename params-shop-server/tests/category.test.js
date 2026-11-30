@@ -187,3 +187,21 @@ describe('hiding a category hides its whole branch', () => {
     expect(await Product.countDocuments()).toBe(1);
   });
 });
+
+describe('category picture', () => {
+  const image = 'https://images.example.com/shoes.jpg';
+
+  it('can be set and then removed with an empty value', async () => {
+    const created = (await create({ name: 'Shoes', image }).expect(201)).body.data;
+    expect(created.image).toBe(image);
+    const res = await update(created._id, { image: '' }).expect(200);
+    expect(res.body.data.image).toBeNull();
+  });
+
+  it('is left alone when not sent, and must be a link', async () => {
+    const created = (await create({ name: 'Shoes', image }).expect(201)).body.data;
+    const res = await update(created._id, { name: 'Footwear' }).expect(200);
+    expect(res.body.data.image).toBe(image);
+    await update(created._id, { image: 'not a link' }).expect(400);
+  });
+});

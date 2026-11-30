@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { objectId } from '../../utils/zodHelpers.js';
+import { clearable, objectId } from '../../utils/zodHelpers.js';
 
 // Fields an admin can send. Note: NO "slug" — the server always generates it from the name,
 // so it can never get out of sync or contain weird characters.
 const categoryBody = z.object({
   name: z.string().trim().min(2, { error: 'Name must be at least 2 characters' }).max(60),
   description: z.string().trim().max(500).optional(),
-  image: z.url().optional(),
+  image: clearable(z.url()), // "" or null removes the picture
   parent: objectId.nullable().optional(), // null = top-level category
   isActive: z.boolean().optional(),
 });
