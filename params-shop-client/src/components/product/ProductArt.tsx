@@ -60,15 +60,41 @@ const drawings: Record<ArtKind, (fill: string) => ReactNode> = {
   ),
 };
 
-type Props = { art: ArtKind; fill: string; image?: string | null; alt?: string; className?: string };
+// Hosts listed in next.config `images.remotePatterns`: Next.js resizes these. Others are shown as they are.
+const OPTIMISED_HOSTS = ['images.unsplash.com'];
+const canOptimise = (src: string) => {
+  try {
+    return OPTIMISED_HOSTS.includes(new URL(src).hostname);
+  } catch {
+    return false;
+  }
+};
 
-export default function ProductArt({ art, fill, image, alt = '', className = '' }: Props) {
+type Props = {
+  art: ArtKind;
+  fill: string;
+  image?: string | null;
+  alt?: string;
+  className?: string; // applies to the drawing only
+  sizes?: string; // how wide the photo is on screen, so the browser downloads a fitting size
+  eager?: boolean; // load straight away, first (the big photo at the top of a page)
+};
+
+// A photo covers the WHOLE nearest `relative` box, padding included (absolute positioning),
+// so a padded frame that suits the drawing still shows a photo edge to edge.
+export default function ProductArt({ art, fill, image, alt = '', className = '', sizes = '50vw', eager }: Props) {
   if (image) {
-    // unoptimized: photos are plain URLs from any host until image uploads (Cloudinary) are built.
     return (
-      <div className={`relative size-full ${className}`}>
-        <Image src={image} alt={alt} fill unoptimized className="object-contain" />
-      </div>
+      <Image
+        src={image}
+        alt={alt}
+        fill
+        sizes={sizes}
+        loading={eager ? 'eager' : undefined}
+        fetchPriority={eager ? 'high' : undefined}
+        unoptimized={!canOptimise(image)}
+        className="object-cover"
+      />
     );
   }
   return (

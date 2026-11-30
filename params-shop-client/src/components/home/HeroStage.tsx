@@ -30,14 +30,17 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
       style={{ backgroundColor: TINTS[index % TINTS.length] }}
     >
       <div className="h-60 overflow-hidden py-2 sm:h-80">
-        {/* A new key = a new element, which replays the .swap-in transition. */}
-        <div key={`${product.id}-${colour?.name}`} className="swap-in size-full">
+        {/* A new key = a new element, which replays the .swap-in transition.
+            Square frame: product photos are mostly portrait, a wide frame would crop them to a strip. */}
+        <div key={`${product.id}-${colour?.name}`} className="swap-in relative mx-auto aspect-square h-full max-w-full overflow-hidden rounded-3xl">
           <ProductArt
             art={product.art}
             image={product.image}
             alt={product.name}
             fill={colour?.hex ?? product.fill}
             className="drop-shadow-lg"
+            sizes="(min-width: 1024px) 45vw, 100vw"
+            eager
           />
         </div>
       </div>
@@ -81,9 +84,9 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
             aria-label={p.name}
             aria-pressed={i === index}
             onClick={() => select(i)}
-            className="press aspect-square min-w-0 max-w-14 flex-1 cursor-pointer overflow-hidden rounded-2xl bg-base-200/60 p-1.5 aria-pressed:bg-base-200 aria-pressed:ring-2 aria-pressed:ring-base-content"
+            className="press relative aspect-square min-w-0 max-w-14 flex-1 cursor-pointer overflow-hidden rounded-2xl bg-base-200/60 p-1.5 aria-pressed:bg-base-200 aria-pressed:ring-2 aria-pressed:ring-base-content"
           >
-            <ProductArt art={p.art} image={p.image} fill={p.colours[0]?.hex ?? p.fill} />
+            <ProductArt art={p.art} image={p.image} fill={p.colours[0]?.hex ?? p.fill} sizes="56px" />
           </button>
         ))}
       </div>

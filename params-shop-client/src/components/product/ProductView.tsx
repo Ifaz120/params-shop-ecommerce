@@ -73,16 +73,17 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:grid-cols-2 lg:gap-12">
       <div className="mx-auto w-full max-w-xl">
-        <div className="aspect-square overflow-hidden rounded-3xl bg-base-200 p-8">
-          <ProductArt art={preview.art} fill={fill} image={product.images[photo] ?? null} alt={product.name} />
+        <div className="relative aspect-square overflow-hidden rounded-3xl bg-base-200 p-8">
+          <ProductArt art={preview.art} fill={fill} image={product.images[photo] ?? null} alt={product.name}
+            sizes="(min-width: 768px) 50vw, 100vw" eager />
         </div>
         {product.images.length > 1 && (
           <div className="mt-3 flex gap-2 overflow-x-auto p-1">
             {product.images.map((image, i) => (
               <button key={image} type="button" onClick={() => setPhoto(i)} aria-pressed={i === photo}
                 aria-label={`Photo ${i + 1}`}
-                className={`press size-16 shrink-0 rounded-2xl border-2 bg-base-200 p-1 ${i === photo ? 'border-primary' : 'border-transparent'}`}>
-                <ProductArt art={preview.art} fill={fill} image={image} />
+                className={`press relative size-16 shrink-0 overflow-hidden rounded-2xl border-2 bg-base-200 p-1 ${i === photo ? 'border-primary' : 'border-transparent'}`}>
+                <ProductArt art={preview.art} fill={fill} image={image} sizes="64px" />
               </button>
             ))}
           </div>

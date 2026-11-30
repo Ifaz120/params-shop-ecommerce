@@ -1,4 +1,5 @@
 // Category tiles. The category with the most sub-categories gets the big tile.
+import Image from 'next/image';
 import Link from 'next/link';
 import ProductArt from '@/components/product/ProductArt';
 import type { ArtKind } from '@/lib/catalog';
@@ -24,6 +25,7 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
         const style = STYLES[i % STYLES.length];
         const big = i === 0;
         const wide = i === 1 && ordered.length === 4;
+        const photo = category.image;
         return (
           <li
             key={category._id}
@@ -32,9 +34,27 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
             }`}
             style={{ backgroundColor: style.tint }}
           >
+            {photo && (
+              // Photo tile: the photo fills the tile, a dark fade at the top keeps the heading readable.
+              <>
+                <Image
+                  src={photo}
+                  alt=""
+                  fill
+                  sizes={big ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'}
+                  className="object-cover transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-linear-to-b from-black/65 via-black/15 to-transparent" />
+              </>
+            )}
             {/* Covers the whole tile; the sub-category links sit above it (z-10). */}
             <Link href={href(category.slug)} className="absolute inset-0 rounded-3xl" aria-label={category.name} />
-            <h3 className={`font-display font-bold tracking-tight ${big ? 'text-2xl lg:text-3xl' : 'text-lg lg:text-xl'}`}>
+            {/* relative = painted above the photo; pointer-events-none = clicks still reach the tile link. */}
+            <h3
+              className={`pointer-events-none relative font-display font-bold tracking-tight ${
+                big ? 'text-2xl lg:text-3xl' : 'text-lg lg:text-xl'
+              } ${photo ? 'text-white' : ''}`}
+            >
               {category.name}
             </h3>
             {big && category.children.length > 0 && (
@@ -49,14 +69,16 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
                 ))}
               </ul>
             )}
-            {/* Takes only the space left under the text, so it can't cover it. */}
-            <div
-              className={`pointer-events-none ml-auto min-h-0 flex-1 transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105 ${
-                big ? 'w-2/5 max-lg:absolute max-lg:right-3 max-lg:bottom-3 max-lg:h-4/5 lg:w-3/5' : 'w-3/5'
-              }`}
-            >
-              <ProductArt art={ART[category.slug] ?? 'bag'} image={category.image} fill={style.fill} />
-            </div>
+            {/* No photo: a drawing that takes only the space left under the text, so it can't cover it. */}
+            {!photo && (
+              <div
+                className={`pointer-events-none ml-auto min-h-0 flex-1 transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105 ${
+                  big ? 'w-2/5 max-lg:absolute max-lg:right-3 max-lg:bottom-3 max-lg:h-4/5 lg:w-3/5' : 'w-3/5'
+                }`}
+              >
+                <ProductArt art={ART[category.slug] ?? 'bag'} fill={style.fill} />
+              </div>
+            )}
           </li>
         );
       })}

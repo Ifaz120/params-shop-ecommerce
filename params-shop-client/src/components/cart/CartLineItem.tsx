@@ -32,8 +32,8 @@ export default function CartLineItem({ line, disabled, onQuantity, onRemove }: P
   return (
     <li className="flex gap-3 rounded-3xl bg-base-200 p-3 sm:gap-4 sm:p-4">
       <Link href={`/products/${product.slug}`} aria-hidden="true" tabIndex={-1}
-        className="size-20 shrink-0 rounded-2xl bg-base-100 p-2 sm:size-24">
-        <ProductArt art={art} fill={colour ?? ART_FILL[art]} image={product.image} />
+        className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-base-100 p-2 sm:size-24">
+        <ProductArt art={art} fill={colour ?? ART_FILL[art]} image={product.image} sizes="96px" />
       </Link>
 
       <div className="min-w-0 flex-1 break-words">

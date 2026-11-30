@@ -10,8 +10,8 @@ const main = async () => {
     throw new Error('Sample data is for development only (NODE_ENV is "production")');
   }
   await connectDB();
-  const { categories, products } = await seedCatalog();
-  console.log(`✅ Added ${categories} categories and ${products} products`);
+  const { categories, products, photos } = await seedCatalog();
+  console.log(`✅ Added ${categories} categories and ${products} products; added photos to ${photos} existing ones`);
 };
 
 main()
