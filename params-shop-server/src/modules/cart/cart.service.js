@@ -5,6 +5,7 @@ import { Product } from '../product/product.model.js';
 import { categoryBranchPopulate, isPopulatedBranchActive } from '../category/category.utils.js';
 import { Cart } from './cart.model.js';
 import { CART_ISSUE, CART_PRODUCT_FIELDS, MAX_QUANTITY_PER_ITEM } from './cart.constant.js';
+import { variantImage } from '../product/product.utils.js';
 
 // The cart document only stores { product, variant, quantity }. Everything else (name, price,
 // stock) is looked up fresh every time, so the customer always sees TODAY's price and stock.
@@ -55,7 +56,7 @@ const buildCartView = (cart) => {
         _id: product._id,
         name: product.name,
         slug: product.slug,
-        image: product.images[0] ?? null,
+        image: variantImage(product, variant), // e.g. the black photo for the black shirt
       },
       variant: variant
         ? {

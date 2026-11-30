@@ -210,6 +210,49 @@ describe('PATCH /products/:id — product fields', () => {
   });
 });
 
+describe('pictures per option value (optionImages)', () => {
+  const black = 'https://example.com/black.jpg';
+  const white = 'https://example.com/white.jpg';
+  const links = [
+    { option: 'Colour', value: 'Black', image: black },
+    { option: 'Colour', value: 'White', image: white },
+  ];
+  const withPictures = () => createOk(tshirt({ images: [black, white], optionImages: links }));
+  const patch = (id, body) => asAdmin('patch', `/${id}`).send(body);
+
+  it('saves them and shows them to the public', async () => {
+    const product = await withPictures();
+    const res = await api().get(`${PRODUCTS}/${product.slug}`).expect(200);
+    expect(res.body.data.optionImages).toEqual(links);
+  });
+
+  it.each([
+    ['a picture the product does not have', [{ option: 'Colour', value: 'Black', image: 'https://example.com/x.jpg' }]],
+    ['an unknown value', [{ option: 'Colour', value: 'Pink', image: black }]],
+    ['an unknown option', [{ option: 'Material', value: 'Black', image: black }]],
+    ['two pictures for one value', [links[0], { ...links[0], image: white }]],
+  ])('rejects %s', async (_, optionImages) => {
+    const product = await withPictures();
+    await patch(product._id, { optionImages }).expect(400);
+  });
+
+  it('drops the link when its picture is removed', async () => {
+    const product = await withPictures();
+    const res = await patch(product._id, { images: [white] }).expect(200);
+    expect(res.body.data.optionImages).toEqual([links[1]]);
+  });
+
+  it('drops the link when its value is removed', async () => {
+    const product = await createOk(
+      tshirt({ images: [black], optionImages: [links[0]], variants: [{ values: ['L', 'White'], price: 900, stock: 1 }] }),
+    );
+    const res = await asAdmin('put', `/${product._id}/options`)
+      .send({ options: [{ name: 'Size', values: ['S', 'M', 'L'] }, { name: 'Colour', values: ['White'] }] })
+      .expect(200);
+    expect(res.body.data.optionImages).toEqual([]);
+  });
+});
+
 describe('variant endpoints', () => {
   it('adds a variant and updates the price range', async () => {
     const product = await createOk(tshirt());

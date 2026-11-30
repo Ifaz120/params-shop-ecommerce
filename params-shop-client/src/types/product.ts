@@ -23,6 +23,9 @@ export type ProductVariant = {
   hasBeenOrdered?: boolean; // admin responses only
 };
 
+// "When the customer picks Colour = Black, show this picture" (one of product.images).
+export type OptionImage = { option: string; value: string; image: string };
+
 export type Product = {
   _id: string;
   name: string;
@@ -31,6 +34,7 @@ export type Product = {
   category: CategoryRef; // populated by the API
   brand?: string;
   images: string[];
+  optionImages?: OptionImage[];
   tags: string[];
   options: ProductOption[];
   variants: ProductVariant[]; // public responses: active variants only

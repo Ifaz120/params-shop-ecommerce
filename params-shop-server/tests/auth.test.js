@@ -1,6 +1,7 @@
 // Auth module: Google sign-in (customers), password login (admins), refresh-token, logout, change-password.
 import { OAuth2Client } from 'google-auth-library';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import app from '../src/app.js';
 import config from '../src/config/index.js';
 import { createAuthTokens } from '../src/modules/auth/auth.utils.js';
 import { User } from '../src/modules/user/user.model.js';
@@ -174,6 +175,46 @@ describe('POST /auth/login (admins only)', () => {
 
   it('has no password registration any more', async () => {
     await api().post(`${AUTH}/register`).send({ name: 'A B', email: 'a@b.com', password: 'secret123' }).expect(404);
+  });
+});
+
+describe('login attempt limit', () => {
+  // Counts live in memory for the whole test file, so every test uses its own email.
+  const attempt = (email, password, ip) => {
+    const request = api().post(`${AUTH}/login`).send({ email, password });
+    return ip ? request.set('X-Forwarded-For', ip) : request;
+  };
+  const fail = async (email, times, ip) => {
+    for (let i = 0; i < times; i++) await attempt(email, 'wrong-password', ip).expect(401);
+  };
+
+  it('refuses even the right password after 5 wrong ones', async () => {
+    const { user, password } = await createAdmin({ email: 'limit-a@test.com' });
+    await fail(user.email, 5);
+    const res = await attempt(user.email.toUpperCase(), password).expect(429);
+    expect(res.body.message).toBe('Too many failed login attempts. Try again in 15 minutes.');
+  });
+
+  it('does not count successful logins', async () => {
+    const { user, password } = await createAdmin({ email: 'limit-b@test.com' });
+    await fail(user.email, 4);
+    for (let i = 0; i < 6; i++) await attempt(user.email, password).expect(200);
+  });
+
+  it('does not block other accounts', async () => {
+    const { user, password } = await createAdmin({ email: 'limit-c@test.com' });
+    await fail('limit-other@test.com', 5);
+    await attempt(user.email, password).expect(200);
+  });
+
+  it('stops guesses spread over many addresses', async () => {
+    app.set('trust proxy', 1);
+    try {
+      for (let i = 0; i < 6; i++) await fail('limit-d@test.com', 5, `10.0.0.${i}`);
+      await attempt('limit-d@test.com', 'wrong-password', '10.0.1.1').expect(429);
+    } finally {
+      app.set('trust proxy', false);
+    }
   });
 });
 

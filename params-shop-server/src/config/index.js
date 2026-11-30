@@ -17,6 +17,12 @@ export default {
   cookieSameSite: process.env.COOKIE_SAME_SITE || 'lax',
   // OAuth Client ID from Google Cloud Console (not a secret). Customers sign in with Google.
   googleClientId: process.env.GOOGLE_CLIENT_ID,
+  // Where admin picture uploads are stored (cloudinary.com -> Settings -> API Keys). The secret stays on the server.
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME,
+    apiKey: process.env.CLOUDINARY_API_KEY,
+    apiSecret: process.env.CLOUDINARY_API_SECRET,
+  },
   bcryptSaltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET,

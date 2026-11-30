@@ -1,19 +1,23 @@
 'use client';
 // The product-level fields, shared by "new product" and "edit product".
-import Image from 'next/image';
 import { useMyData } from '@/components/orders/useMyData';
 import { categoryRows } from '@/lib/adminCategories';
-import { imageLinks, MAX_IMAGES, type DetailsDraft } from '@/lib/adminProducts';
+import type { DetailsDraft } from '@/lib/adminProducts';
 import type { AdminCategory } from '@/types/category';
 import { field, label } from './formStyles';
+import ProductPictures from './ProductPictures';
 
-type Props = { draft: DetailsDraft; onChange: (draft: DetailsDraft) => void };
+type Props = {
+  draft: DetailsDraft;
+  onChange: React.Dispatch<React.SetStateAction<DetailsDraft>>;
+  onUploading: (uploading: boolean) => void; // the form shouldn't be saved while a picture is on its way
+};
 
-export default function ProductDetailsFields({ draft, onChange }: Props) {
+export default function ProductDetailsFields({ draft, onChange, onUploading }: Props) {
   const { value } = useMyData<AdminCategory[]>('/categories/all');
   const rows = typeof value === 'object' && value ? categoryRows(value.data) : [];
-  const set = (changes: Partial<DetailsDraft>) => onChange({ ...draft, ...changes });
-  const links = imageLinks(draft.images);
+  // Built on the LATEST draft: an upload finishes later, after other fields may have changed.
+  const set = (changes: Partial<DetailsDraft>) => onChange((current) => ({ ...current, ...changes }));
 
   return (
     <div className="space-y-3">
@@ -52,21 +56,7 @@ export default function ProductDetailsFields({ draft, onChange }: Props) {
         <span className={label}>Search words (optional, separated by commas)</span>
         <input value={draft.tags} onChange={(e) => set({ tags: e.target.value })} className={field} />
       </label>
-      <label className="block">
-        <span className={label}>Picture links (optional, one per line, the first is the main one)</span>
-        <textarea value={draft.images} onChange={(e) => set({ images: e.target.value })} rows={3} placeholder="https://…"
-          className="textarea w-full rounded-2xl border-base-300 bg-base-100 text-base whitespace-pre" />
-      </label>
-      {links.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Pictures">
-          {links.slice(0, MAX_IMAGES).map((src, i) => (
-            <li key={`${src}-${i}`} className="relative size-16 overflow-hidden rounded-xl bg-base-300">
-              {/* Only real links: next/image throws on half-typed text. */}
-              {/^https?:\/\/[^/]+\/./.test(src) && <Image src={src} alt="" fill unoptimized className="object-cover" />}
-            </li>
-          ))}
-        </ul>
-      )}
+      <ProductPictures images={draft.images} onChange={onChange} onUploading={onUploading} />
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <label className="flex items-center gap-2">
           <input type="checkbox" className="toggle toggle-primary" checked={draft.isActive}

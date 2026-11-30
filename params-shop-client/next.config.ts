@@ -16,7 +16,10 @@ const nextConfig: NextConfig = {
   // Photo hosts that next/image may resize + convert (smaller, faster images).
   // Any other host still works, it just isn't optimised (see ProductArt).
   images: {
-    remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com", pathname: "/**" }],
+    remotePatterns: [
+      { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
+      { protocol: "https", hostname: "res.cloudinary.com", pathname: "/**" }, // admin uploads
+    ],
   },
   partialPrefetching: true,
   turbopack: {

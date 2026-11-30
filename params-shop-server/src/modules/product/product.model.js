@@ -40,6 +40,16 @@ variantSchema.virtual('title').get(function () {
   return this.values.length ? this.values.join(' / ') : 'Default';
 });
 
+// "When the customer picks Colour = Black, show this picture." The picture is one of product.images.
+const optionImageSchema = new Schema(
+  {
+    option: { type: String, required: true },
+    value: { type: String, required: true },
+    image: { type: String, required: true },
+  },
+  { _id: false },
+);
+
 const productSchema = new Schema(
   {
     name: { type: String, required: true, trim: true },
@@ -48,6 +58,7 @@ const productSchema = new Schema(
     category: { type: Schema.Types.ObjectId, ref: 'Category', required: true }, // reference, not embedded
     brand: { type: String, trim: true }, // a supershop sells other brands too
     images: { type: [String], default: [] }, // plain URLs for now (Cloudinary in a later step)
+    optionImages: { type: [optionImageSchema], default: [] },
     tags: { type: [String], default: [] },
 
     options: { type: [optionSchema], default: [] },
@@ -122,6 +133,24 @@ productSchema.pre('validate', function () {
   // product we must check ourselves (a unique index can't compare items of the same array).
   const skus = variants.map((v) => v.sku).filter(Boolean);
   if (hasDuplicates(skus.map(lower))) this.invalidate('variants', 'Two variants have the same SKU');
+
+  // --- Pictures per option value ---
+  const isReal = (link) =>
+    this.images.includes(link.image) && options.some((o) => o.name === link.option && o.values.includes(link.value));
+  if (this.isModified('optionImages')) {
+    // The admin sent these links, so a wrong one is an error.
+    this.optionImages.forEach((link, i) => {
+      if (!isReal(link)) {
+        this.invalidate(`optionImages.${i}`, `The picture for ${link.value} must use one of this product's pictures and options`);
+      }
+    });
+    if (hasDuplicates(this.optionImages.map((l) => `${l.option}\u0000${l.value}`))) {
+      this.invalidate('optionImages', 'Each choice can have only one picture');
+    }
+  } else if (this.optionImages.some((link) => !isReal(link))) {
+    // A picture or value was removed some other way: drop the links that now point at nothing.
+    this.optionImages = this.optionImages.filter(isReal);
+  }
 
   // --- Price range of what can actually be bought ---
   const prices = variants.filter((v) => v.isActive).map((v) => v.finalPrice);

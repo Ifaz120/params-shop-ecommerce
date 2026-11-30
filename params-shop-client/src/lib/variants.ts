@@ -1,6 +1,6 @@
 // Choosing a variant from option buttons. Plain functions, no React.
 // Reminder: options [Size, Colour] + variant.values ['M', 'Black'] means Size = M, Colour = Black.
-import type { ProductVariant } from '../types/product';
+import type { Product, ProductVariant } from '../types/product';
 
 // The server's limit for one cart line (MAX_QUANTITY_PER_ITEM).
 export const MAX_PER_ITEM = 20;
@@ -20,3 +20,12 @@ export const changeOption = (variants: ProductVariant[], current: ProductVariant
 // Can this value be bought together with the other values chosen now? (Otherwise it is struck through.)
 export const isInStock = (variants: ProductVariant[], current: ProductVariant, option: number, value: string) =>
   variants.some((v) => v.stock > 0 && v.values.every((x, i) => x === (i === option ? value : current.values[i])));
+
+// Where in product.images the picture for this variant is. null = no picture linked to its choices.
+export const linkedPhoto = ({ options, images, optionImages = [] }: Product, variant: ProductVariant) => {
+  for (const [i, option] of options.entries()) {
+    const link = optionImages.find((l) => l.option === option.name && l.value === variant.values[i]);
+    if (link && images.includes(link.image)) return images.indexOf(link.image);
+  }
+  return null;
+};

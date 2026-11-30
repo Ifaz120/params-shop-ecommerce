@@ -45,12 +45,15 @@ const product = ({ options = [], sku, price, discountPrice, stock = 20, ...detai
 
 const size = (...values) => ({ name: 'Size', values });
 const colour = (...values) => ({ name: 'Colour', values });
+// Which photo shows for which colour.
+const byColour = (...pairs) => pairs.map(([value, id]) => ({ option: 'Colour', value, image: unsplash(id) }));
 
 export const PRODUCTS = [
   product({ name: 'Classic Cotton T-Shirt', category: 'T-shirts', brand: 'Params', isFeatured: true,
     description: 'Soft everyday cotton T-shirt with a regular fit.',
     options: [size('M', 'L', 'XL'), colour('Black', 'White')], sku: 'TS-CLASSIC', price: 450,
-    images: [unsplash('1583743814966-8936f5b7be1a'), unsplash('1521572163474-6864f9cf17ab')] }),
+    images: [unsplash('1583743814966-8936f5b7be1a'), unsplash('1521572163474-6864f9cf17ab')],
+    optionImages: byColour(['Black', '1583743814966-8936f5b7be1a'], ['White', '1521572163474-6864f9cf17ab']) }),
   product({ name: 'Graphic Print T-Shirt', category: 'T-shirts', brand: 'Params',
     description: 'Printed cotton T-shirt for casual wear.',
     options: [size('M', 'L')], sku: 'TS-GRAPHIC', price: 550, discountPrice: 480,
@@ -70,7 +73,8 @@ export const PRODUCTS = [
   product({ name: 'Analog Wrist Watch', category: 'Watches', brand: 'Tempo', isFeatured: true,
     description: 'Simple analog watch with a stainless steel case.',
     options: [colour('Black', 'Brown')], sku: 'WT-ANALOG', price: 1500,
-    images: [unsplash('1597806193787-6feafde0b613'), unsplash('1524592094714-0f0654e20314')] }),
+    images: [unsplash('1597806193787-6feafde0b613'), unsplash('1524592094714-0f0654e20314')],
+    optionImages: byColour(['Black', '1597806193787-6feafde0b613'], ['Brown', '1524592094714-0f0654e20314']) }),
   // No options -> exactly one "default" variant.
   product({ name: 'Canvas Backpack', category: 'Accessories', brand: 'Params', isFeatured: true,
     description: 'Durable canvas backpack with a padded laptop pocket.', sku: 'AC-BACKPACK', price: 1300,

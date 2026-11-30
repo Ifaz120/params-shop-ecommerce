@@ -5,11 +5,13 @@ import { USER_ROLE } from '../user/user.constant.js';
 import validateRequest from '../../middlewares/validateRequest.js';
 import { AuthValidations } from './auth.validation.js';
 import { AuthControllers } from './auth.controller.js';
+import { loginLimiters } from './auth.rateLimit.js';
 
 const router = Router();
 
 router.post('/google', validateRequest(AuthValidations.googleSignInSchema), AuthControllers.googleSignIn); // customers
-router.post('/login', validateRequest(AuthValidations.loginSchema), AuthControllers.login); // admins
+// admins. After validation, so the limiters can rely on the email being there.
+router.post('/login', validateRequest(AuthValidations.loginSchema), loginLimiters, AuthControllers.login);
 router.post('/refresh-token', validateRequest(AuthValidations.refreshTokenSchema), AuthControllers.refreshToken);
 router.post('/logout', AuthControllers.logout);
 router.patch(

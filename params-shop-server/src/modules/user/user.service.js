@@ -1,8 +1,10 @@
 // SERVICE = business logic + database work. Knows nothing about req/res.
 import { status as httpStatus } from 'http-status';
 import AppError from '../../errors/AppError.js';
+import escapeRegex from '../../utils/escapeRegex.js';
+import { Order } from '../order/order.model.js';
 import { User } from './user.model.js';
-import { MAX_SAVED_ADDRESSES, USER_ROLE } from './user.constant.js';
+import { MAX_SAVED_ADDRESSES, RECENT_ORDERS, USER_ROLE } from './user.constant.js';
 
 const getMe = async (userId) => User.findById(userId);
 
@@ -54,7 +56,7 @@ const removeAddress = async (userId, addressId) => {
   return user.addresses;
 };
 
-// Admin: list users with search + pagination.  GET /users?search=john&page=2&limit=10
+// Admin: list users with search + pagination.  GET /users?search=john&role=customer&blocked=true&page=2
 const getAllUsers = async (query) => {
   const page = Math.max(Number(query.page) || 1, 1);
   const limit = Math.min(Math.max(Number(query.limit) || 10, 1), 100);
@@ -63,13 +65,21 @@ const getAllUsers = async (query) => {
   const filter = { isDeleted: false };
   if (query.search) {
     // Escape regex special characters so user input can't break the query.
-    const search = String(query.search).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const text = String(query.search).trim();
+    const search = escapeRegex(text);
     filter.$or = [
       { name: { $regex: search, $options: 'i' } },
       { email: { $regex: search, $options: 'i' } },
     ];
+    // Customers usually phone the shop: "+880 1712-345678" finds 01712345678,
+    // whether it is the profile number or one of the saved addresses.
+    const digits = text.replace(/[\s-]/g, '').replace(/^\+?88(?=01)/, '');
+    if (/^\d{3,}$/.test(digits)) {
+      filter.$or.push({ phone: { $regex: digits } }, { 'addresses.phone': { $regex: digits } });
+    }
   }
   if (query.role) filter.role = query.role;
+  if (query.blocked === 'true') filter.isBlocked = true;
 
   // Run both queries at the same time.
   const [users, total] = await Promise.all([
@@ -80,6 +90,37 @@ const getAllUsers = async (query) => {
   return {
     meta: { page, limit, total, totalPages: Math.ceil(total / limit) },
     data: users,
+  };
+};
+
+// Admin: one user with their order record. For Cash on Delivery the number of cancelled and
+// returned parcels matters: it shows who is likely to refuse a delivery.
+const getUserById = async (userId) => {
+  const user = await User.findOne({ _id: userId, isDeleted: false });
+  if (!user) throw new AppError(httpStatus.NOT_FOUND, 'User not found');
+
+  const [groups, recentOrders] = await Promise.all([
+    Order.aggregate([
+      { $match: { user: user._id } },
+      { $group: { _id: '$status', count: { $sum: 1 }, value: { $sum: '$totalPrice' } } },
+    ]),
+    Order.find({ user: user._id })
+      .sort({ createdAt: -1 })
+      .limit(RECENT_ORDERS)
+      .select('orderNumber status totalPrice createdAt'),
+  ]);
+  const of = (status) => groups.find((g) => g._id === status);
+
+  return {
+    ...user.toJSON(),
+    orderStats: {
+      total: groups.reduce((n, g) => n + g.count, 0),
+      delivered: of('delivered')?.count ?? 0,
+      deliveredValue: of('delivered')?.value ?? 0,
+      cancelled: of('cancelled')?.count ?? 0,
+      returned: of('returned')?.count ?? 0,
+    },
+    recentOrders,
   };
 };
 
@@ -103,4 +144,4 @@ const adminUpdateUser = async (currentAdminId, targetUserId, payload) => {
   return user;
 };
 
-export const UserServices = { getMe, updateMe, addAddress, updateAddress, removeAddress, getAllUsers, adminUpdateUser };
+export const UserServices = { getMe, updateMe, addAddress, updateAddress, removeAddress, getAllUsers, getUserById, adminUpdateUser };

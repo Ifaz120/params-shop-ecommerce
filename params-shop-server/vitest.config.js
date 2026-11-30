@@ -14,6 +14,10 @@ export default defineConfig({
       JWT_ACCESS_SECRET: 'test-access-secret',
       JWT_REFRESH_SECRET: 'test-refresh-secret',
       BCRYPT_SALT_ROUNDS: '4', // low on purpose: hashing is slow, and tests hash a lot
+      // Fake, so no test can ever reach your real Cloudinary account (upload.test.js also fakes the upload).
+      CLOUDINARY_CLOUD_NAME: 'test-cloud',
+      CLOUDINARY_API_KEY: 'test-key',
+      CLOUDINARY_API_SECRET: 'test-secret',
     },
     // Starting an in-memory MongoDB can take a few seconds the first time.
     hookTimeout: 60_000,

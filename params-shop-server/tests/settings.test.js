@@ -37,6 +37,16 @@ describe('GET /settings (public)', () => {
   });
 });
 
+describe('reading settings', () => {
+  it('does not change the record', async () => {
+    await api().get(SETTINGS).expect(200);
+    const before = (await StoreSettings.findOne()).updatedAt;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await api().get(SETTINGS).expect(200);
+    expect((await StoreSettings.findOne()).updatedAt).toEqual(before);
+  });
+});
+
 describe('GET /settings/admin', () => {
   it('shows admins every field', async () => {
     const { accessToken } = await createAdmin();

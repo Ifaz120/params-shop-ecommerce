@@ -10,6 +10,7 @@ import { OrderRoutes } from '../modules/order/order.route.js';
 import { PaymentRoutes } from '../modules/payment/payment.route.js';
 import { SettingsRoutes } from '../modules/settings/settings.route.js';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route.js';
+import { UploadRoutes } from '../modules/upload/upload.route.js';
 
 const router = Router();
 
@@ -23,6 +24,7 @@ const moduleRoutes = [
   { path: '/payments', route: PaymentRoutes },
   { path: '/settings', route: SettingsRoutes },
   { path: '/dashboard', route: DashboardRoutes },
+  { path: '/uploads', route: UploadRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));

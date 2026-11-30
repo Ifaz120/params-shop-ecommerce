@@ -42,6 +42,10 @@ const productFields = {
   category: objectId,
   brand: z.string().trim().max(60).optional(),
   images: z.array(z.url()).max(10).optional(), // plain URLs for now (Cloudinary later)
+  optionImages: z
+    .array(z.object({ option: z.string().trim().min(1), value: optionValue, image: z.url() }))
+    .max(MAX_OPTIONS * MAX_OPTION_VALUES)
+    .optional(),
   tags: z.array(z.string().trim().toLowerCase()).max(20).optional(),
   isFeatured: z.boolean().optional(),
   isActive: z.boolean().optional(),

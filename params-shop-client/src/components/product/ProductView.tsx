@@ -10,7 +10,7 @@ import { ApiError } from '@/lib/api';
 import { COLOUR_HEX, toPreview } from '@/lib/catalog';
 import { formatPrice } from '@/lib/format';
 import { loginHref } from '@/lib/redirect';
-import { changeOption, isInStock, MAX_PER_ITEM, startingVariant } from '@/lib/variants';
+import { changeOption, isInStock, linkedPhoto, MAX_PER_ITEM, startingVariant } from '@/lib/variants';
 import type { Product } from '@/types/product';
 import ProductArt from './ProductArt';
 
@@ -22,7 +22,7 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
   const router = useRouter();
   const [variant, setVariant] = useState(() => startingVariant(product.variants, wantedVariant));
   const [quantity, setQuantity] = useState(1);
-  const [photo, setPhoto] = useState(0);
+  const [photo, setPhoto] = useState(() => linkedPhoto(product, variant) ?? 0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
@@ -44,7 +44,11 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
   const fill = COLOUR_HEX[variant.values[colourIndex]?.toLowerCase()] ?? preview.fill;
 
   const choose = (option: number, value: string) => {
-    setVariant(changeOption(product.variants, variant, option, value));
+    const next = changeOption(product.variants, variant, option, value);
+    setVariant(next);
+    // Show the new choice's picture. With none linked, don't leave another choice's picture up.
+    const showingLinked = product.optionImages?.some((link) => link.image === product.images[photo]);
+    setPhoto(linkedPhoto(product, next) ?? (showingLinked ? 0 : photo));
     setQuantity(1);
     setMessage(null);
   };

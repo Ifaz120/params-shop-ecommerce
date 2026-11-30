@@ -35,6 +35,8 @@ export const updateAddressSchema = z.object({
     .refine((b) => Object.keys(b).length > 0, { message: 'Nothing to update' }),
 });
 
+export const getUserByIdSchema = z.object({ params: z.object({ id: objectId }) });
+
 // Admin changes a user's role / blocked status.
 export const adminUpdateUserSchema = z.object({
   params: z.object({ id: objectId }),
@@ -51,5 +53,6 @@ export const UserValidations = {
   addAddressSchema,
   removeAddressSchema,
   updateAddressSchema,
+  getUserByIdSchema,
   adminUpdateUserSchema,
 };

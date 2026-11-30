@@ -1,5 +1,5 @@
 // Turning what the admin types into what the product API expects. Plain functions, no React.
-import type { Product, ProductOption, ProductVariant } from '../types/product';
+import type { OptionImage, Product, ProductOption, ProductVariant } from '../types/product';
 import { ApiError } from './api';
 
 // Same limits as the server's product.constant.js (keep in step).
@@ -70,12 +70,13 @@ export type DetailsDraft = {
   brand: string;
   tags: string;
   images: string; // one link per line
+  optionImages: OptionImage[];
   isFeatured: boolean;
   isActive: boolean;
 };
 
 export const emptyDetails: DetailsDraft = {
-  name: '', description: '', category: '', brand: '', tags: '', images: '', isFeatured: false, isActive: true,
+  name: '', description: '', category: '', brand: '', tags: '', images: '', optionImages: [], isFeatured: false, isActive: true,
 };
 
 export const detailsOf = (p: Product): DetailsDraft => ({
@@ -85,6 +86,7 @@ export const detailsOf = (p: Product): DetailsDraft => ({
   brand: p.brand ?? '',
   tags: p.tags.join(', '),
   images: p.images.join('\n'),
+  optionImages: p.optionImages ?? [],
   isFeatured: p.isFeatured,
   isActive: p.isActive,
 });
@@ -98,6 +100,8 @@ export const detailsBody = (d: DetailsDraft) => ({
   brand: d.brand.trim(),
   tags: splitList(d.tags),
   images: imageLinks(d.images),
+  // A picture removed from the form takes its link with it.
+  optionImages: d.optionImages.filter((link) => imageLinks(d.images).includes(link.image)),
   isFeatured: d.isFeatured,
   isActive: d.isActive,
 });

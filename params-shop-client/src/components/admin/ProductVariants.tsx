@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { comboKey, combinations, comboTitle, draftOf, emptyVariant, variantBody, variantChanges } from '@/lib/adminProducts';
 import type { Product, ProductVariant } from '@/types/product';
-import { card, field, label, primary, small } from './formStyles';
+import { card, label, primary, small } from './formStyles';
 import VariantFields from './VariantFields';
 
 // Sends one change to the server. Resolves to true when it was saved.

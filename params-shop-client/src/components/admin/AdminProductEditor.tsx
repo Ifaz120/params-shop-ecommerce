@@ -9,6 +9,7 @@ import { useMyData } from '@/components/orders/useMyData';
 import { detailsBody, detailsOf, problemText } from '@/lib/adminProducts';
 import { authFetch } from '@/lib/session';
 import type { Product } from '@/types/product';
+import ChoicePictures from './ChoicePictures';
 import { card, primary, small } from './formStyles';
 import ProductDetailsFields from './ProductDetailsFields';
 import ProductOptions from './ProductOptions';
@@ -111,6 +112,7 @@ export default function AdminProductEditor({ productId }: { productId: string })
 
 function Details({ product, busy, save }: { product: Product; busy: boolean; save: Save }) {
   const [draft, setDraft] = useState(() => detailsOf(product));
+  const [uploading, setUploading] = useState(false);
   const changed = JSON.stringify(draft) !== JSON.stringify(detailsOf(product));
 
   return (
@@ -120,8 +122,9 @@ function Details({ product, busy, save }: { product: Product; busy: boolean; sav
         save(`/products/${product._id}`, 'PATCH', detailsBody(draft), 'Details saved.');
       }}>
       <h2 className="font-display text-xl font-bold">Details</h2>
-      <ProductDetailsFields draft={draft} onChange={setDraft} />
-      <button type="submit" disabled={busy || !changed} className={primary}>
+      <ProductDetailsFields draft={draft} onChange={setDraft} onUploading={setUploading} />
+      <ChoicePictures options={product.options} draft={draft} onChange={setDraft} />
+      <button type="submit" disabled={busy || uploading || !changed} className={primary}>
         Save details
       </button>
     </form>

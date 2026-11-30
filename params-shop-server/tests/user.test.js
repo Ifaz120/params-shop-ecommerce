@@ -2,7 +2,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { User } from '../src/modules/user/user.model.js';
 import { MAX_SAVED_ADDRESSES } from '../src/modules/user/user.constant.js';
-import { api, bearer, signInCustomer } from './helpers.js';
+import { Order } from '../src/modules/order/order.model.js';
+import { api, bearer, createAdmin, signInCustomer } from './helpers.js';
 
 const ME = '/api/v1/users/me';
 const ADDRESSES = `${ME}/addresses`;
@@ -127,5 +128,75 @@ describe('saved addresses', () => {
   it('unknown or malformed ids', async () => {
     await edit('6b0855ac4dff29a56e6d4f62', { area: 'Uttara' }).expect(404);
     await edit('nope', { area: 'Uttara' }).expect(400);
+  });
+});
+
+describe('admin: customers', () => {
+  const USERS = '/api/v1/users';
+  let admin;
+  beforeEach(async () => {
+    admin = bearer((await createAdmin()).accessToken);
+  });
+
+  const search = async (query) =>
+    (await api().get(USERS).query(query).set(admin).expect(200)).body.data.map((u) => u._id);
+
+  let n = 0;
+  const makeOrder = (user, status, totalPrice) =>
+    Order.create({
+      orderNumber: `PS-${20000 + n++}`,
+      user,
+      items: [{ product: userId, variant: userId, name: 'Tee', variantTitle: 'Default', price: totalPrice, quantity: 1 }],
+      deliveryAddress: { ...home, phone: '01712345678' },
+      shippingZone: 'inside_dhaka',
+      itemsPrice: totalPrice,
+      shippingPrice: 0,
+      totalPrice,
+      currency: 'BDT',
+      paymentMethod: 'cod',
+      status,
+    });
+
+  it('is admin only', async () => {
+    await api().get(`${USERS}/${userId}`).expect(401);
+    await api().get(`${USERS}/${userId}`).set(bearer(token)).expect(403);
+  });
+
+  it('finds customers by phone, from the profile or a saved address', async () => {
+    await add({ ...home, phone: '01999999999' }).expect(201);
+    expect(await search({ search: '+880 1811-111111' })).toEqual([userId]);
+    expect(await search({ search: '01999999999' })).toEqual([userId]);
+    expect(await search({ search: '01500000000' })).toEqual([]);
+  });
+
+  it('filters by role and blocked', async () => {
+    expect(await search({ role: 'customer' })).toEqual([userId]);
+    expect(await search({ blocked: 'true' })).toEqual([]);
+    await api().patch(`${USERS}/${userId}`).set(admin).send({ isBlocked: true }).expect(200);
+    expect(await search({ blocked: 'true' })).toEqual([userId]);
+    await api().get(ME).set(bearer(token)).expect(403); // a blocked customer is locked out at once
+  });
+
+  it('shows one customer with only their own order record', async () => {
+    const other = await signInCustomer();
+    await makeOrder(userId, 'delivered', 900);
+    await makeOrder(userId, 'delivered', 600);
+    await makeOrder(userId, 'returned', 500);
+    await makeOrder(userId, 'cancelled', 400);
+    await makeOrder(userId, 'pending', 300);
+    await makeOrder(other.user._id, 'delivered', 7000);
+
+    const { data } = (await api().get(`${USERS}/${userId}`).set(admin).expect(200)).body;
+    expect(data.orderStats).toEqual({ total: 5, delivered: 2, deliveredValue: 1500, cancelled: 1, returned: 1 });
+    expect(data.recentOrders).toHaveLength(5);
+    expect(data).not.toHaveProperty('googleId');
+    expect(data).not.toHaveProperty('password');
+  });
+
+  it('unknown, deleted or malformed ids', async () => {
+    await api().get(`${USERS}/6b0855ac4dff29a56e6d4f62`).set(admin).expect(404);
+    await api().get(`${USERS}/nope`).set(admin).expect(400);
+    await User.updateOne({ _id: userId }, { isDeleted: true });
+    await api().get(`${USERS}/${userId}`).set(admin).expect(404);
   });
 });

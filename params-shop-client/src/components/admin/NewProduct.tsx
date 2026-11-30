@@ -15,6 +15,7 @@ export default function NewProduct() {
   const [details, setDetails] = useState(emptyDetails);
   const [build, setBuild] = useState(emptyBuild);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState('');
 
   // Next.js keeps a left page alive. A typed draft is worth keeping; an old error is not.
@@ -48,7 +49,7 @@ export default function NewProduct() {
       <form onSubmit={submit} className="max-w-3xl space-y-6">
         <section className={card}>
           <h2 className="mb-3 font-display text-xl font-bold">Details</h2>
-          <ProductDetailsFields draft={details} onChange={setDetails} />
+          <ProductDetailsFields draft={details} onChange={setDetails} onUploading={setUploading} />
         </section>
         <section className={card}>
           <h2 className="mb-3 font-display text-xl font-bold">Options and variants</h2>
@@ -59,7 +60,7 @@ export default function NewProduct() {
             {problem}
           </p>
         )}
-        <button type="submit" disabled={busy} className={primary}>
+        <button type="submit" disabled={busy || uploading} className={primary}>
           {busy && <span className="loading loading-spinner loading-sm" />}
           Add product
         </button>

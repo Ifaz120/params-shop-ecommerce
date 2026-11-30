@@ -28,7 +28,7 @@ type QueryValue = string | number | boolean | undefined | null;
 
 type ApiFetchOptions = Omit<RequestInit, 'body'> & {
   query?: Record<string, QueryValue>; // turned into ?key=value, empty values skipped
-  body?: unknown; // plain object, sent as JSON
+  body?: unknown; // plain object, sent as JSON. FormData (file uploads) is sent as it is
   token?: string; // access token -> "Authorization: Bearer <token>" (used from the login step on)
 };
 
@@ -46,16 +46,18 @@ export async function apiFetch<T>(
   path: string,
   { query, body, token, headers, ...init }: ApiFetchOptions = {},
 ): Promise<{ data: T; meta?: PaginationMeta; message: string }> {
+  // For FormData the browser writes the Content-Type itself (it holds the boundary between the parts).
+  const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}${buildQueryString(query)}`, {
       ...init,
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && !isForm && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...headers,
       },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: isForm ? (body as FormData) : body !== undefined ? JSON.stringify(body) : undefined,
       // Send/receive cookies (the refresh-token cookie).
       credentials: 'include',
     });

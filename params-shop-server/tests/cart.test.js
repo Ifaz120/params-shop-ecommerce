@@ -125,6 +125,21 @@ describe('POST /cart/items', () => {
   });
 });
 
+describe('cart line picture', () => {
+  it('shows the picture linked to the chosen colour, else the main one', async () => {
+    const main = 'https://example.com/main.jpg';
+    const white = 'https://example.com/white.jpg';
+    const doc = await Product.findById(product._id);
+    doc.set({ images: [main, white], optionImages: [{ option: 'Colour', value: 'White', image: white }] });
+    await doc.save();
+    await changeVariant(large, { stock: 1 });
+
+    await add(small, 1).expect(200);
+    await add(large, 1).expect(200);
+    expect((await getCart()).items.map((i) => i.product.image)).toEqual([main, white]);
+  });
+});
+
 describe('PATCH /cart/items/:variantId', () => {
   it('sets the quantity', async () => {
     await add(small, 1).expect(200);

@@ -3,6 +3,7 @@
 import type { Metadata } from 'next';
 import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
 import { siteConfig } from '@/config/site';
+import { getStore } from '@/lib/store';
 import AuthProvider from '@/components/auth/AuthProvider';
 import CartProvider from '@/components/cart/CartProvider';
 import Navbar from '@/components/layout/Navbar';
@@ -14,11 +15,15 @@ const geistMono = Geist_Mono({ variable: '--font-geist-mono', subsets: ['latin']
 // Headings only. `opsz` lets the letter shapes adapt to the size they are shown at.
 const bricolage = Bricolage_Grotesque({ variable: '--font-bricolage', subsets: ['latin'], axes: ['opsz'] });
 
-export const metadata: Metadata = {
-  // Pages set just `title: 'Cart'` and the browser tab shows "Cart | Params Shop".
-  title: { default: siteConfig.name, template: `%s | ${siteConfig.name}` },
-  description: siteConfig.description,
-};
+// A function, not a fixed object: the name comes from the Store Settings.
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await getStore();
+  return {
+    // Pages set just `title: 'Cart'` and the browser tab shows "Cart | <shop name>".
+    title: { default: name, template: `%s | ${name}` },
+    description: siteConfig.description,
+  };
+}
 
 // Runs in the browser BEFORE the page is painted: picks the saved theme (or the OS preference)
 // and puts it on <html data-theme>. Doing this in React would flash the wrong theme first.

@@ -28,6 +28,7 @@ router.delete(
 
 // --- Admin only ---
 router.get('/', auth(USER_ROLE.admin), UserControllers.getAllUsers);
+router.get('/:id', auth(USER_ROLE.admin), validateRequest(UserValidations.getUserByIdSchema), UserControllers.getUserById);
 router.patch(
   '/:id',
   auth(USER_ROLE.admin),

@@ -5,6 +5,7 @@ import { parentChoices } from '@/lib/adminCategories';
 import { ApiError } from '@/lib/api';
 import { authFetch } from '@/lib/session';
 import type { AdminCategory } from '@/types/category';
+import UploadButton from './UploadButton';
 
 type Props = {
   all: AdminCategory[];
@@ -23,6 +24,7 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
   const [description, setDescription] = useState(category?.description ?? '');
   const [image, setImage] = useState(category?.image ?? '');
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState('');
 
   const submit = async (event: React.FormEvent) => {
@@ -76,10 +78,20 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
         <span className={label}>Description (optional)</span>
         <input value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} className={field} />
       </label>
-      <label className="block">
-        <span className={label}>Picture link (optional)</span>
-        <input type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" className={field} />
-      </label>
+      <div className="space-y-2">
+        <span className={label}>Picture (optional)</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <UploadButton text={image ? 'Replace picture' : 'Upload picture'} onUploaded={([url]) => setImage(url)}
+            onUploading={setUploading} />
+          {image && (
+            <button type="button" onClick={() => setImage('')} className="press btn btn-sm rounded-full border-base-300 bg-base-100">
+              Remove
+            </button>
+          )}
+        </div>
+        <input type="url" value={image} onChange={(e) => setImage(e.target.value)} placeholder="or paste a link: https://…"
+          aria-label="Picture link" className={field} />
+      </div>
       {category && name.trim() !== category.name && (
         <p className="text-sm text-base-content/70">Renaming also changes the page address, so old links to it stop working.</p>
       )}
@@ -89,7 +101,7 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <button type="submit" disabled={busy} className="press btn btn-primary rounded-full">
+        <button type="submit" disabled={busy || uploading} className="press btn btn-primary rounded-full">
           {busy && <span className="loading loading-spinner loading-sm" />}
           {category ? 'Save changes' : 'Add category'}
         </button>
