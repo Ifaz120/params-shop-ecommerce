@@ -1,7 +1,6 @@
 import { Schema, model } from 'mongoose';
 import { MAX_OPTIONS, MAX_VARIANTS } from './product.constant.js';
 
-//
 //   Product  = what customers browse (name, description, images, category).
 //   Option   = a way the product varies, with its values:   { name: 'Size', values: ['S', 'M', 'L'] }
 //   Variant  = one buyable combination with its own SKU, price and stock: values ['M', 'Black'].
