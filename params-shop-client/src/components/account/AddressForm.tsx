@@ -61,7 +61,7 @@ export default function AddressForm({ title, initial, offerDefault, submitLabel,
       <h3 className="mb-4 font-bold">{title}</h3>
       <AddressFields address={address} errors={errors} onChange={edit} />
       {offerDefault && (
-        <label className="mt-4 flex cursor-pointer items-center gap-3">
+        <label className="tap mt-4 flex cursor-pointer items-center gap-3">
           <input type="checkbox" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)}
             className="checkbox checkbox-primary checkbox-sm" />
           Use as my default address

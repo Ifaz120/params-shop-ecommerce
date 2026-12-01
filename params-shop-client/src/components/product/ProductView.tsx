@@ -133,41 +133,44 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
           </fieldset>
         ))}
 
-        <div className="mt-8 flex flex-wrap items-center gap-3">
-          <div role="group" aria-label="Quantity" className="flex items-center rounded-full border border-base-300 bg-base-200">
-            <button type="button" onClick={() => setQuantity(quantity - 1)} disabled={quantity <= 1}
-              aria-label="Decrease quantity" className="press btn btn-circle btn-ghost btn-lg">
-              −
-            </button>
-            <output className="w-8 text-center font-semibold tabular-nums">{quantity}</output>
-            <button type="button" onClick={() => setQuantity(quantity + 1)} disabled={quantity >= max}
-              aria-label="Increase quantity" className="press btn btn-circle btn-ghost btn-lg">
-              +
+        {/* Phones: this stays at the bottom of the screen until you scroll past its own place
+            (CSS `sticky`). The result message is inside it, so it can't appear out of view. */}
+        <div className="mt-8 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:-mx-4 max-md:border-t max-md:border-base-300 max-md:bg-base-100 max-md:px-4 max-md:pt-3 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-3">
+            <div role="group" aria-label="Quantity" className="flex items-center rounded-full border border-base-300 bg-base-200">
+              <button type="button" onClick={() => setQuantity(quantity - 1)} disabled={quantity <= 1}
+                aria-label="Decrease quantity" className="press btn btn-circle btn-ghost sm:btn-lg">
+                −
+              </button>
+              <output className="w-6 sm:w-8 text-center font-semibold tabular-nums">{quantity}</output>
+              <button type="button" onClick={() => setQuantity(quantity + 1)} disabled={quantity >= max}
+                aria-label="Increase quantity" className="press btn btn-circle btn-ghost sm:btn-lg">
+                +
+              </button>
+            </div>
+            <button type="button" onClick={addToCart} disabled={soldOut || busy || status === 'loading'}
+              className="press btn btn-accent btn-lg min-w-0 flex-1 rounded-full text-base whitespace-nowrap max-[22rem]:px-2">
+              {busy && <span className="loading loading-spinner loading-sm" />}
+              {soldOut ? 'Out of stock' : busy ? 'Adding…' : 'Add to cart'}
             </button>
           </div>
-          <button type="button" onClick={addToCart} disabled={soldOut || busy || status === 'loading'}
-            className="press btn btn-accent btn-lg min-w-40 flex-1 rounded-full text-base">
-            {busy && <span className="loading loading-spinner loading-sm" />}
-            {soldOut ? 'Out of stock' : busy ? 'Adding…' : 'Add to cart'}
-          </button>
+          {message && (
+            <p role={message.kind === 'problem' ? 'alert' : 'status'}
+              className={`swap-in mt-3 rounded-2xl border px-4 py-3 text-sm font-medium ${
+                message.kind === 'problem' ? 'border-error text-error' : 'border-base-300 bg-base-200'
+              }`}>
+              {message.text}
+              {message.kind === 'added' && (
+                <Link href="/cart" className="link link-primary tap ml-2 inline-flex items-center font-semibold">
+                  View cart
+                </Link>
+              )}
+            </p>
+          )}
         </div>
         {status === 'guest' && !soldOut && (
           <p className="mt-2 text-sm text-base-content/70">You will be asked to sign in first.</p>
         )}
-        {message && (
-          <p role={message.kind === 'problem' ? 'alert' : 'status'}
-            className={`mt-3 rounded-2xl border px-4 py-3 text-sm font-medium ${
-              message.kind === 'problem' ? 'border-error text-error' : 'border-base-300 bg-base-200'
-            }`}>
-            {message.text}
-            {message.kind === 'added' && (
-              <Link href="/cart" className="link link-primary ml-2 font-semibold">
-                View cart
-              </Link>
-            )}
-          </p>
-        )}
-
         <p className="mt-6 text-sm text-base-content/70">Cash on delivery, inside and outside Dhaka.</p>
         <h2 className="mt-6 mb-2 border-t border-base-300 pt-6 font-display text-lg font-bold">Description</h2>
         <p className="whitespace-pre-line text-base-content/80">{product.description}</p>

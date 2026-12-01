@@ -57,10 +57,10 @@ async function Details({ params, searchParams }: PageProps<'/products/[slug]'>) 
       <nav aria-label="Breadcrumb" className="breadcrumbs mb-4 max-w-full text-sm text-base-content/70">
         <ul>
           <li>
-            <Link href="/products">Shop</Link>
+            <Link href="/products" className="tap">Shop</Link>
           </li>
           <li>
-            <Link href={`/products?category=${product.category.slug}`}>{product.category.name}</Link>
+            <Link href={`/products?category=${product.category.slug}`} className="tap">{product.category.name}</Link>
           </li>
         </ul>
       </nav>

@@ -62,7 +62,7 @@ async function Listing({ searchParams }: Pick<PageProps<'/products'>, 'searchPar
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-10 min-[56rem]:grid-cols-[15rem_minmax(0,1fr)]">
         <aside aria-label="Filters"
-          className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto p-1 max-[56rem]:hidden">
+          className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain p-1 max-[56rem]:hidden">
           {panel}
         </aside>
 

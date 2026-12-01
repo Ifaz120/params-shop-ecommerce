@@ -111,7 +111,7 @@ export default function OrderPlaced({ orderId }: { orderId: string }) {
         Track this order
       </Link>
       <p className="mt-3 text-center text-sm">
-        <Link href="/products" className="link link-primary font-semibold">
+        <Link href="/products" className="link link-primary tap inline-flex items-center font-semibold">
           Continue shopping
         </Link>
       </p>

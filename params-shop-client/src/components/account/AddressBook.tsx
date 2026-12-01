@@ -12,7 +12,7 @@ const MAX_ADDRESSES = 10; // same limit as the server
 
 type Props = { addresses: SavedAddress[]; onChange: (addresses: SavedAddress[]) => void };
 
-const small = 'press btn btn-sm rounded-full';
+const small = 'press btn btn-sm tap rounded-full';
 
 export default function AddressBook({ addresses, onChange }: Props) {
   const [open, setOpen] = useState<'new' | string | null>(null); // 'new', an address id being edited, or none
@@ -57,7 +57,7 @@ export default function AddressBook({ addresses, onChange }: Props) {
         <h2 id="addresses-title" className="font-display text-xl font-bold">Saved addresses</h2>
         {open !== 'new' && (
           <button type="button" disabled={full} onClick={() => { setOpen('new'); setConfirming(null); }}
-            className="press btn btn-sm btn-primary rounded-full">
+            className="press btn btn-sm btn-primary tap rounded-full">
             Add an address
           </button>
         )}

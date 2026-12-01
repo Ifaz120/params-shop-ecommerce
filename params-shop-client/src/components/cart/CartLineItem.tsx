@@ -29,14 +29,15 @@ export default function CartLineItem({ line, disabled, onQuantity, onRemove }: P
   const adjustable = variant && (!issue || issue === 'insufficient_stock');
   const message = problem(line);
 
+  // Phones: the controls take the full width under the photo. Wider: beside it.
   return (
-    <li className="flex gap-3 rounded-3xl bg-base-200 p-3 sm:gap-4 sm:p-4">
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 rounded-3xl bg-base-200 p-3 sm:grid-rows-[auto_1fr] sm:gap-x-4 sm:p-4">
       <Link href={`/products/${product.slug}`} aria-hidden="true" tabIndex={-1}
-        className="relative size-20 shrink-0 overflow-hidden rounded-2xl bg-base-100 p-2 sm:size-24">
+        className="relative size-20 overflow-hidden rounded-2xl bg-base-100 p-2 sm:row-span-2 sm:size-24">
         <ProductArt art={art} fill={colour ?? ART_FILL[art]} image={product.image} sizes="96px" />
       </Link>
 
-      <div className="min-w-0 flex-1 break-words">
+      <div className="min-w-0 break-words">
         <Link href={`/products/${product.slug}`} className="font-semibold leading-snug hover:underline">
           {product.name}
         </Link>
@@ -47,38 +48,38 @@ export default function CartLineItem({ line, disabled, onQuantity, onRemove }: P
           <p className="mt-1 text-sm font-medium text-error">
             {message}
             {issue === 'insufficient_stock' && (
-              <button type="button" onClick={() => onQuantity(max)} disabled={disabled} className="link ml-2">
+              <button type="button" onClick={() => onQuantity(max)} disabled={disabled} className="link tap ml-2 inline-flex items-center">
                 Change to {max}
               </button>
             )}
           </p>
         )}
+      </div>
 
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            {adjustable && (
-              <div role="group" aria-label={`Quantity of ${product.name}`}
-                className="flex items-center rounded-full border border-base-300">
-                <button type="button" onClick={() => onQuantity(Math.min(quantity - 1, max))}
-                  disabled={disabled || quantity <= 1} aria-label="Decrease quantity"
-                  className="press btn btn-circle btn-ghost btn-sm">
-                  −
-                </button>
-                <output className="w-7 text-center text-sm font-semibold tabular-nums">{quantity}</output>
-                <button type="button" onClick={() => onQuantity(quantity + 1)} disabled={disabled || quantity >= max}
-                  aria-label="Increase quantity" className="press btn btn-circle btn-ghost btn-sm">
-                  +
-                </button>
-              </div>
-            )}
-            <button type="button" onClick={onRemove} disabled={disabled} aria-label={`Remove ${product.name}`}
-              className="press btn btn-ghost btn-sm rounded-full">
-              Remove
-            </button>
-          </div>
-          {/* a line with a problem is not part of the total, so no line total is shown */}
-          {!issue && <p className="ml-auto font-semibold tabular-nums">{formatPrice(line.lineTotal)}</p>}
+      <div className="col-span-2 mt-3 flex flex-wrap items-center justify-between gap-2 sm:col-span-1 sm:col-start-2 sm:mt-2">
+        <div className="flex items-center gap-1">
+          {adjustable && (
+            <div role="group" aria-label={`Quantity of ${product.name}`}
+              className="flex items-center rounded-full border border-base-300">
+              <button type="button" onClick={() => onQuantity(Math.min(quantity - 1, max))}
+                disabled={disabled || quantity <= 1} aria-label="Decrease quantity"
+                className="press btn btn-circle btn-ghost btn-sm tap">
+                −
+              </button>
+              <output className="w-7 text-center text-sm font-semibold tabular-nums">{quantity}</output>
+              <button type="button" onClick={() => onQuantity(quantity + 1)} disabled={disabled || quantity >= max}
+                aria-label="Increase quantity" className="press btn btn-circle btn-ghost btn-sm tap">
+                +
+              </button>
+            </div>
+          )}
+          <button type="button" onClick={onRemove} disabled={disabled} aria-label={`Remove ${product.name}`}
+            className="press btn btn-ghost btn-sm tap rounded-full">
+            Remove
+          </button>
         </div>
+        {/* a line with a problem is not part of the total, so no line total is shown */}
+        {!issue && <p className="ml-auto font-semibold tabular-nums">{formatPrice(line.lineTotal)}</p>}
       </div>
     </li>
   );

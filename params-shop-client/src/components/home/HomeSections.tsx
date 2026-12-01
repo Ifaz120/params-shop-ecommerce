@@ -50,15 +50,15 @@ export async function FeaturedProducts() {
     );
   }
   return (
-    // Phones: swipe sideways. Larger screens: a grid.
+    // Phones and tablets: swipe sideways, edge to edge (-mx-4 cancels the page gutter). Wide screens: a grid.
     <div className="reveal">
-      <div className="grid snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-4 overflow-x-auto p-1 sm:grid-flow-row sm:grid-cols-3 sm:overflow-visible lg:grid-cols-5">
+      <div className="-mx-4 grid scroll-px-4 snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-4 overflow-x-auto px-4 py-1 pointer-coarse:[scrollbar-width:none] sm:auto-cols-[31%] lg:mx-0 lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible lg:px-1">
         {products.map((product) => (
           <ProductCard key={product._id} product={toPreview(product)} />
         ))}
       </div>
       <p className="mt-6 text-center">
-        <Link href="/products" className="link link-primary font-semibold">
+        <Link href="/products" className="press btn btn-outline btn-primary rounded-full max-sm:w-full">
           See all products
         </Link>
       </p>

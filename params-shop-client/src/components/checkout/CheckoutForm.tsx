@@ -146,7 +146,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
           )}
           <AddressFields address={address} errors={errors} onChange={edit} />
           {!chosen && (
-            <label className="mt-4 flex cursor-pointer items-center gap-3">
+            <label className="tap mt-4 flex cursor-pointer items-center gap-3">
               <input type="checkbox" checked={save} onChange={(e) => setSave(e.target.checked)}
                 className="checkbox checkbox-primary checkbox-sm" />
               Save this address for next time
@@ -209,7 +209,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
           {state === 'placing' ? 'Placing order…' : 'Place order'}
         </button>
         <p className="mt-3 text-center text-sm">
-          <Link href="/cart" className="link link-primary font-semibold">
+          <Link href="/cart" className="link link-primary tap inline-flex items-center font-semibold">
             Back to cart
           </Link>
         </p>

@@ -70,5 +70,6 @@ const orderSchema = new Schema(
 
 orderSchema.index({ user: 1, createdAt: -1 }); // "my orders, newest first"
 orderSchema.index({ status: 1, createdAt: -1 }); // admin: "all pending orders, newest first"
+orderSchema.index({ createdAt: -1 }); // dashboard: "orders placed in this period"
 
 export const Order = model('Order', orderSchema);

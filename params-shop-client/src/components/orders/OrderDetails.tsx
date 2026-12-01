@@ -59,7 +59,7 @@ export default function OrderDetails({ orderId }: { orderId: string }) {
   return (
     <>
       <p className="mb-2 text-sm">
-        <Link href="/orders" className="link link-primary font-semibold">
+        <Link href="/orders" className="link link-primary tap inline-flex items-center font-semibold">
           ← My orders
         </Link>
       </p>

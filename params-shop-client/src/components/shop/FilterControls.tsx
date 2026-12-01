@@ -26,6 +26,7 @@ export function SearchForm({ filters }: { filters: Filters }) {
       <input
         key={filters.search ?? ''}
         type="search"
+        enterKeyHint="search"
         name="search"
         defaultValue={filters.search}
         maxLength={100}
@@ -65,7 +66,7 @@ export function PriceForm({ filters }: { filters: Filters }) {
 export function StockToggle({ filters }: { filters: Filters }) {
   const goTo = useGoTo(filters);
   return (
-    <label className="flex cursor-pointer items-center gap-3">
+    <label className="tap flex cursor-pointer items-center gap-3">
       <input
         key={String(filters.inStock)}
         type="checkbox"

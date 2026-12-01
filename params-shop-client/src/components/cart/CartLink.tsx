@@ -9,7 +9,7 @@ export default function CartLink() {
   const count = cart?.items.reduce((total, line) => total + line.quantity, 0) ?? 0;
 
   return (
-    <Link href="/cart" className="btn btn-ghost btn-circle" aria-label={count ? `Cart, ${count} items` : 'Cart'}>
+    <Link href="/cart" className="press btn btn-ghost btn-circle" aria-label={count ? `Cart, ${count} items` : 'Cart'}>
       <span className="indicator">
         <CartIcon />
         {count > 0 && (

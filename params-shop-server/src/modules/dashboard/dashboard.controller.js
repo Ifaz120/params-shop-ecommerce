@@ -7,4 +7,11 @@ const getOverview = async (req, res) => {
   sendResponse(res, { message: 'Dashboard overview retrieved', data: overview });
 };
 
-export const DashboardControllers = { getOverview };
+const getAnalytics = async (req, res) => {
+  // The query is already validated; it arrives as text ("7"). undefined = the service's default.
+  const days = req.query.days ? Number(req.query.days) : undefined;
+  const analytics = await DashboardServices.getAnalytics(days);
+  sendResponse(res, { message: 'Analytics retrieved', data: analytics });
+};
+
+export const DashboardControllers = { getOverview, getAnalytics };

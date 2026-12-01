@@ -8,6 +8,7 @@ import { useMyData } from '@/components/orders/useMyData';
 import { formatPrice } from '@/lib/format';
 import type { Product } from '@/types/product';
 import AdminHeader from './AdminHeader';
+import ExportButton from './ExportButton';
 import { list, listRow, primary, thumb } from './formStyles';
 import { ChevronIcon, PlusIcon } from './icons';
 import Pager from './Pager';
@@ -38,6 +39,7 @@ export default function AdminProductList() {
       <AdminHeader title="Products"
         subtitle={value && typeof value === 'object' && value.meta
           ? `${value.meta.total} ${value.meta.total === 1 ? 'product' : 'products'}` : ' '}>
+        <ExportButton what="products" />
         <Link href={`${BASE}/new`} className={primary}>
           <PlusIcon />
           <span>

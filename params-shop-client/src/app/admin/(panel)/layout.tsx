@@ -10,7 +10,7 @@ export default function AdminPanelLayout({ children }: LayoutProps<'/admin'>) {
   return (
     <AdminGate>
       {/* Sidebar beside the page on wide screens; on phones room is left under the page for the tab bar. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 pb-16 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-0">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:grid-cols-[13rem_minmax(0,1fr)] lg:pb-0 print:block print:pb-0">
         <AdminNav />
         <div className="min-w-0">{children}</div>
       </div>

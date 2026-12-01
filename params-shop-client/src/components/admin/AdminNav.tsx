@@ -38,7 +38,7 @@ export default function AdminNav() {
 
   return (
     <>
-      <nav aria-label="Admin" className="surface sticky top-20 hidden space-y-1 self-start p-3 lg:block">
+      <nav aria-label="Admin" className="surface sticky top-20 hidden space-y-1 self-start p-3 lg:block print:hidden">
         <p className="px-3 pt-1 pb-2 text-xs font-bold tracking-widest text-base-content/50 uppercase">Admin</p>
         {LINKS.map(({ href, label, Icon }) => (
           <Link key={href} href={href} aria-current={current(href)} className={`${row} h-11`}>
@@ -53,7 +53,7 @@ export default function AdminNav() {
       </nav>
 
       <nav aria-label="Admin"
-        className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-base-300/70 pb-[env(safe-area-inset-bottom)] lg:hidden">
+        className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-base-300/70 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] lg:hidden print:hidden">
         {TABS.map(({ href, label, Icon }) => (
           <Link key={href} href={href} aria-current={current(href)} className={tab}>
             <span className={tabIcon}>

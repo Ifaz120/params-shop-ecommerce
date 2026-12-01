@@ -34,12 +34,12 @@ export default function FilterSheet({ activeCount, children, footer }: Props) {
         <div className="modal-box flex max-h-[85dvh] flex-col overflow-hidden bg-base-100 p-0">
           <div className="flex items-center justify-between border-b border-base-300 px-5 py-3">
             <h2 className="font-bold">Filters</h2>
-            <button type="button" onClick={close} className="press btn btn-ghost btn-sm rounded-full">
+            <button type="button" onClick={close} className="press btn btn-ghost btn-sm tap rounded-full">
               Close
             </button>
           </div>
           <div className="min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
-          <div className="flex gap-3 border-t border-base-300 px-5 py-4 max-[22rem]:gap-2 max-[22rem]:px-3">
+          <div className="flex gap-3 border-t border-base-300 px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] max-[22rem]:gap-2 max-[22rem]:px-3">
             {footer}
             <form method="dialog" className="flex-1">
               <button className="press btn btn-accent w-full rounded-full whitespace-nowrap">Show results</button>

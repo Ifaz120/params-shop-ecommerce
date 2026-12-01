@@ -13,6 +13,7 @@ import type { AdminOrder } from '@/types/order';
 import { ShipmentForm, StatusActions } from './AdminOrderActions';
 import AdminHeader from './AdminHeader';
 import AdminStatusBadge, { STATUS_DOT } from './AdminStatusBadge';
+import { secondary } from './formStyles';
 import { PhoneIcon } from './icons';
 import OrderProgress from './OrderProgress';
 
@@ -56,7 +57,9 @@ export default function AdminOrderDetails({ orderId }: { orderId: string }) {
   return (
     <>
       <AdminHeader back={{ href: '/admin/orders', label: 'Orders' }} title={order.orderNumber}
-        badge={<AdminStatusBadge status={order.status} />} subtitle={`Placed ${formatDate(order.createdAt)}`} />
+        badge={<AdminStatusBadge status={order.status} />} subtitle={`Placed ${formatDate(order.createdAt)}`}>
+        <Link href={`/admin/orders/${order._id}/print`} className={secondary}>Print</Link>
+      </AdminHeader>
       <OrderProgress status={order.status} />
       {message && (
         <p role={message.isError ? 'alert' : 'status'}

@@ -41,7 +41,7 @@ export default function AccountMenu() {
       ? safeNext(new URLSearchParams(search).get('next'))
       : safeNext(search ? `${pathname}?${search}` : pathname);
     return (
-      <Link href={loginHref(here)} className="btn btn-ghost btn-sm gap-2">
+      <Link href={loginHref(here)} className="press btn btn-ghost btn-sm gap-2 max-sm:h-10 max-sm:min-w-10">
         <UserIcon />
         <span className="hidden sm:inline">Sign in</span>
       </Link>
@@ -62,7 +62,7 @@ export default function AccountMenu() {
   return (
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpenOn(open ? null : pathname)} aria-expanded={open}
-        aria-label="Account menu" className="btn btn-ghost btn-sm gap-1.5">
+        aria-label="Account menu" className="press btn btn-ghost btn-sm gap-1.5 max-sm:h-10">
         <UserIcon />
         <span className="hidden max-w-28 truncate sm:inline">{user.name.split(' ')[0]}</span>
         <span aria-hidden="true">▾</span>
@@ -74,17 +74,17 @@ export default function AccountMenu() {
             <p className="text-sm break-all text-base-content/70">{user.email}</p>
           </div>
           {user.role === 'admin' && (
-            <Link href="/admin" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
+            <Link href="/admin" onClick={() => setOpenOn(null)} className="press btn btn-ghost btn-sm tap w-full justify-start">
               Admin dashboard
             </Link>
           )}
-          <Link href="/account" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
+          <Link href="/account" onClick={() => setOpenOn(null)} className="press btn btn-ghost btn-sm tap w-full justify-start">
             My account
           </Link>
-          <Link href="/orders" onClick={() => setOpenOn(null)} className="btn btn-ghost btn-sm w-full justify-start">
+          <Link href="/orders" onClick={() => setOpenOn(null)} className="press btn btn-ghost btn-sm tap w-full justify-start">
             My orders
           </Link>
-          <button type="button" onClick={onLogOut} className="btn btn-ghost btn-sm w-full justify-start">
+          <button type="button" onClick={onLogOut} className="press btn btn-ghost btn-sm tap w-full justify-start">
             Log out
           </button>
           {problem && <p role="alert" className="px-3 py-1 text-sm text-error">{problem}</p>}

@@ -8,6 +8,7 @@ import { formatDate } from '@/lib/orders';
 import type { AdminUser } from '@/types/user';
 import AdminHeader from './AdminHeader';
 import Avatar from './Avatar';
+import ExportButton from './ExportButton';
 import { chip, chipRow, list, listRow, primary } from './formStyles';
 import { ChevronIcon } from './icons';
 import Pager from './Pager';
@@ -42,7 +43,9 @@ export default function AdminCustomerList() {
     <>
       <AdminHeader title="Customers"
         subtitle={value && typeof value === 'object' && value.meta
-          ? `${value.meta.total} ${value.meta.total === 1 ? 'customer' : 'customers'}` : ' '} />
+          ? `${value.meta.total} ${value.meta.total === 1 ? 'customer' : 'customers'}` : ' '}>
+        <ExportButton what="customers" />
+      </AdminHeader>
       <SearchBar value={search} label="Name, email or phone"
         onSearch={(text) => router.push(listHref({ search: text }))} />
       <nav aria-label="Filter customers" className={chipRow}>

@@ -13,7 +13,7 @@ export default function SearchBar({ value, label, maxLength = 100, onSearch }: P
         onSearch(String(new FormData(event.currentTarget).get('search') ?? '').trim());
       }}>
       <SearchIcon className="size-5 text-base-content/50" />
-      <input name="search" type="search" defaultValue={value} maxLength={maxLength} aria-label={label} placeholder={label}
+      <input name="search" type="search" enterKeyHint="search" defaultValue={value} maxLength={maxLength} aria-label={label} placeholder={label}
         className="h-full min-w-0 flex-1 bg-transparent text-base outline-none" />
       <button type="submit" className="press btn btn-sm btn-primary h-10 rounded-full">
         Search

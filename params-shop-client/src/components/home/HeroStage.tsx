@@ -3,7 +3,8 @@
 // Client component because it remembers what you picked.
 //
 // Layout rule: drawing, info panel and thumbnails are three stacked blocks in normal flow.
-// Nothing is positioned on top of anything else.
+// Nothing is positioned on top of anything else. On phones the thumbnails sit right under the
+// photo (CSS `order`), so they stay in view and don't move when the info panel changes height.
 import Link from 'next/link';
 import { useState } from 'react';
 import ProductArt from '@/components/product/ProductArt';
@@ -26,10 +27,11 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
 
   return (
     <div
-      className="min-w-0 rounded-[2rem] p-3 transition-colors duration-300 sm:p-5"
+      className="flex min-w-0 flex-col rounded-[2rem] p-3 transition-colors duration-300 sm:p-5"
       style={{ backgroundColor: TINTS[index % TINTS.length] }}
     >
-      <div className="h-60 overflow-hidden py-2 sm:h-80">
+      {/* Phones: a square as wide as the panel. Larger screens: a fixed height. */}
+      <div className="aspect-square overflow-hidden sm:aspect-auto sm:h-80 sm:py-2">
         {/* A new key = a new element, which replays the .swap-in transition.
             Square frame: product photos are mostly portrait, a wide frame would crop them to a strip. */}
         <div key={`${product.id}-${colour?.name}`} className="swap-in relative mx-auto aspect-square h-full max-w-full overflow-hidden rounded-3xl">
@@ -45,9 +47,9 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
         </div>
       </div>
 
-      {/* Fixed minimum height, so the page doesn't jump between products. */}
-      <div className="mt-3 flex min-h-36 flex-wrap content-center items-center justify-between gap-3 rounded-2xl bg-base-200/85 px-4 py-3 sm:min-h-24 sm:px-5">
-        <div className="min-w-0 flex-1 basis-40">
+      {/* Minimum height, so the page doesn't jump much between products. */}
+      <div className="mt-3 flex min-h-24 flex-wrap content-center items-center justify-between gap-3 rounded-2xl bg-base-200/85 px-4 py-3 max-sm:order-last sm:px-5">
+        <div className="min-w-0 flex-1 basis-32 sm:basis-40">
           <h2 className="font-semibold leading-snug">{product.name}</h2>
           <p className="font-semibold tabular-nums">
             {product.hasRange && 'From '}
@@ -56,7 +58,7 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
         </div>
 
         {product.colours.length > 0 && (
-          <div className="flex gap-3" role="group" aria-label="Colour">
+          <div className="flex flex-wrap gap-3 max-sm:order-last max-sm:w-full" role="group" aria-label="Colour">
             {product.colours.map((c) => (
               <button
                 key={c.name}
@@ -64,7 +66,7 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
                 aria-label={c.name}
                 aria-pressed={c.name === colour?.name}
                 onClick={() => setColourName(c.name)}
-                className="press size-8 cursor-pointer rounded-full border border-base-content/30 aria-pressed:ring-2 aria-pressed:ring-base-content aria-pressed:ring-offset-2 aria-pressed:ring-offset-base-200"
+                className="press size-9 cursor-pointer sm:size-8 rounded-full border border-base-content/30 aria-pressed:ring-2 aria-pressed:ring-base-content aria-pressed:ring-offset-2 aria-pressed:ring-offset-base-200"
                 style={{ backgroundColor: c.hex }}
               />
             ))}
@@ -76,7 +78,7 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
         </Link>
       </div>
 
-      <div className="mt-4 flex justify-center gap-2" role="group" aria-label="Featured products">
+      <div className="mt-3 flex justify-center gap-2 sm:mt-4" role="group" aria-label="Featured products">
         {products.map((p, i) => (
           <button
             key={p.id}

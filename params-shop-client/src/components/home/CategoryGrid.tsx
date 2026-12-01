@@ -48,7 +48,7 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
               </>
             )}
             {/* Covers the whole tile; the sub-category links sit above it (z-10). */}
-            <Link href={href(category.slug)} className="absolute inset-0 rounded-3xl" aria-label={category.name} />
+            <Link href={href(category.slug)} className="press absolute inset-0 rounded-3xl active:bg-black/15" aria-label={category.name} />
             {/* relative = painted above the photo; pointer-events-none = clicks still reach the tile link. */}
             <h3
               className={`pointer-events-none relative font-display font-bold tracking-tight ${
@@ -58,11 +58,11 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
               {category.name}
             </h3>
             {big && category.children.length > 0 && (
-              // Limited to the left side on small screens, where the drawing is on the right.
-              <ul className="relative z-10 mt-3 flex max-w-[60%] flex-wrap gap-2 sm:max-w-none">
+              // Without a photo: limited to the left side on small screens, where the drawing is on the right.
+              <ul className={`relative z-10 mt-3 flex flex-wrap gap-2 ${photo ? '' : 'max-w-[60%] sm:max-w-none'}`}>
                 {category.children.map((child) => (
                   <li key={child._id}>
-                    <Link href={href(child.slug)} className="press btn btn-sm rounded-full border-0 bg-base-200">
+                    <Link href={href(child.slug)} className="press btn btn-sm rounded-full border-0 bg-base-200 max-sm:h-10 max-sm:px-4">
                       {child.name}
                     </Link>
                   </li>

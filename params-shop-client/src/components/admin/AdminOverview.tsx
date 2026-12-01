@@ -1,17 +1,20 @@
 'use client';
 // /admin: what needs the admin's attention today, in one screen.
 //   - 4 numbers: today's orders, today's revenue, orders waiting for a call, low-stock variants
+//   - sales over the last 7 / 30 / 90 days (SalesAnalytics)
 //   - the oldest orders still waiting for confirmation (with a Call button: COD orders are confirmed by phone)
 //   - the variants that are about to run out
 // Loads in the browser (needs the admin's access token), again on every visit and on "Refresh".
 // Times come from the server's `generatedAt`, so the page never reads the clock while rendering.
 import Link from 'next/link';
+import { useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import AdminHeader, { iconButton } from './AdminHeader';
 import { ChevronIcon, PhoneIcon, RefreshIcon } from './icons';
+import SalesAnalytics from './SalesAnalytics';
 import { useMyData } from '@/components/orders/useMyData';
 import { formatPrice } from '@/lib/format';
-import type { AwaitingOrder, DashboardOverview, LowStockVariant } from '@/types/dashboard';
+import type { AwaitingOrder, DashboardAnalytics, DashboardOverview, LowStockVariant } from '@/types/dashboard';
 
 // Shop time (Dhaka), whatever the admin's computer is set to.
 const todayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Dhaka' });
@@ -29,6 +32,12 @@ const waitingFor = (iso: string, now: number) => {
 
 export default function AdminOverview() {
   const { value, reload } = useMyData<DashboardOverview>('/dashboard/overview');
+  const [days, setDays] = useState(30);
+  const sales = useMyData<DashboardAnalytics>(`/dashboard/analytics?days=${days}`);
+  const refresh = () => {
+    reload();
+    sales.reload();
+  };
 
   if (value === null) return <Skeleton />;
   if (value === 'failed' || value === 'missing') {
@@ -48,7 +57,7 @@ export default function AdminOverview() {
   return (
     <>
       <AdminHeader title="Overview" subtitle={`${todayFormat.format(now)} · updated ${timeFormat.format(now)}`}>
-        <button type="button" onClick={reload} className={iconButton} aria-label="Refresh">
+        <button type="button" onClick={refresh} className={iconButton} aria-label="Refresh">
           <RefreshIcon />
         </button>
       </AdminHeader>
@@ -68,6 +77,8 @@ export default function AdminOverview() {
         <Stat label="Low stock" value={String(lowStock.count)} href="#low-stock"
           dot={lowStock.count > 0 ? 'var(--color-error)' : undefined} />
       </div>
+
+      <SalesAnalytics days={days} onDaysChange={setDays} value={sales.value} onRetry={sales.reload} />
 
       <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-8 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6">
         <Panel title="Awaiting confirmation" count={awaitingConfirmation.count}

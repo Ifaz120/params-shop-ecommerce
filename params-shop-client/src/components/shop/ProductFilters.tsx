@@ -32,8 +32,8 @@ function CategoryLink({ filters, slug, level, children }: CategoryLinkProps) {
       href={productsHref(filters, { category: slug })}
       scroll={false}
       aria-current={selected ? 'true' : undefined}
-      className={`block rounded-xl py-1.5 pr-3 break-words ${INDENT[level]} ${
-        selected ? 'bg-primary font-semibold text-primary-content' : 'hover:bg-base-200'
+      className={`block rounded-xl py-1.5 pr-3 break-words pointer-coarse:py-2.5 ${INDENT[level]} ${
+        selected ? 'bg-primary font-semibold text-primary-content' : 'hover:bg-base-200 active:bg-base-300/60'
       }`}
     >
       {children}
@@ -89,11 +89,11 @@ export function ActiveFilters({ filters, categoryName }: { filters: Filters; cat
     <div className="mb-4 flex flex-wrap items-center gap-2">
       {active.map(({ label, changes }) => (
         <Link key={label} href={productsHref(filters, changes)} scroll={false} aria-label={`Remove filter: ${label}`}
-          className="press max-w-full rounded-full border border-base-300 bg-base-200 px-3 py-1 text-sm break-all">
+          className="press tap inline-flex max-w-full items-center rounded-full border border-base-300 bg-base-200 px-3 py-1 text-sm break-all">
           {label} ✕
         </Link>
       ))}
-      <Link href={clearFiltersHref(filters)} scroll={false} className="link px-2 text-sm">
+      <Link href={clearFiltersHref(filters)} scroll={false} className="link tap inline-flex items-center px-2 text-sm">
         Clear all
       </Link>
     </div>

@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/orders';
 import type { AdminOrder } from '@/types/order';
 import AdminHeader, { iconButton } from './AdminHeader';
 import AdminStatusBadge from './AdminStatusBadge';
+import ExportButton from './ExportButton';
 import { chip, chipRow } from './formStyles';
 import { ChevronIcon, RefreshIcon } from './icons';
 import Pager from './Pager';
@@ -27,6 +28,7 @@ export default function AdminOrderList() {
       <AdminHeader title="Orders"
         subtitle={value && typeof value === 'object' && value.meta
           ? `${value.meta.total} ${value.meta.total === 1 ? 'order' : 'orders'}` : ' '}>
+        <ExportButton what="orders" />
         <button type="button" onClick={reload} className={iconButton} aria-label="Refresh">
           <RefreshIcon />
         </button>
