@@ -33,6 +33,11 @@ const updateProduct = async (req, res) => {
   sendResponse(res, { message: 'Product updated', data: product });
 };
 
+const bulkSetVisibility = async (req, res) => {
+  const result = await ProductServices.bulkSetVisibility(req.body.ids, req.body.isActive);
+  sendResponse(res, { message: 'Products updated', data: result });
+};
+
 const replaceOptions = async (req, res) => {
   const product = await ProductServices.replaceOptions(req.params.id, req.body);
   sendResponse(res, { message: 'Product options updated', data: product });
@@ -65,6 +70,7 @@ export const ProductControllers = {
   getProductByIdForAdmin,
   createProduct,
   updateProduct,
+  bulkSetVisibility,
   replaceOptions,
   addVariant,
   updateVariant,

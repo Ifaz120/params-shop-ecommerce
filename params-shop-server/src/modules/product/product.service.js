@@ -229,8 +229,24 @@ const updateVariant = async (id, variantId, payload) => {
     throw new AppError(httpStatus.CONFLICT, 'This variant has been ordered, so its option values cannot change. Add a new variant instead');
   }
 
-  variant.set(payload);
-  return saveAndReturn(product);
+  // `expectedStock` = the stock the admin saw while typing the new number. Checkout changes stock while the
+  // edit page is open; writing blindly would silently undo that sale.
+  const { expectedStock, ...changes } = payload;
+  const guarded = changes.stock !== undefined && expectedStock !== undefined;
+  const stockMoved = (stock) =>
+    new AppError(httpStatus.CONFLICT, `Stock of ${variant.title} changed${stock === undefined ? '' : ` to ${stock}`} while you were editing. Check the number and save again`);
+  if (guarded && variant.stock !== expectedStock) throw stockMoved(variant.stock);
+
+  variant.set(changes);
+  // Also a condition on the write itself, for a sale that lands between the read above and this save.
+  if (guarded) product.$where = { variants: { $elemMatch: { _id: variant._id, stock: expectedStock } } };
+  try {
+    return await saveAndReturn(product);
+  } catch (error) {
+    // Mongoose calls "the condition didn't match" a VersionError (a DocumentNotFoundError for other fields).
+    if (guarded && ['VersionError', 'DocumentNotFoundError'].includes(error.name)) throw stockMoved();
+    throw error;
+  }
 };
 
 const deleteVariant = async (id, variantId) => {
@@ -246,6 +262,13 @@ const deleteVariant = async (id, variantId) => {
 
   variant.deleteOne(); // removes it from the array; saved below
   return saveAndReturn(product);
+};
+
+// Show or hide many products at once. isActive changes no prices or variant rules, so one
+// database update is enough (no need to load and save() each product).
+const bulkSetVisibility = async (ids, isActive) => {
+  const result = await Product.updateMany({ _id: { $in: ids } }, { isActive });
+  return { matched: result.matchedCount, isActive };
 };
 
 // Hard delete — only for products nobody has ordered (orders keep pointing at their product).
@@ -268,6 +291,7 @@ export const ProductServices = {
   getProductByIdForAdmin,
   createProduct,
   updateProduct,
+  bulkSetVisibility,
   replaceOptions,
   addVariant,
   updateVariant,

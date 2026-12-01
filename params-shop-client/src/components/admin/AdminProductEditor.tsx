@@ -7,6 +7,7 @@ import { useLayoutEffect, useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { detailsBody, detailsOf, problemText } from '@/lib/adminProducts';
+import { ApiError } from '@/lib/api';
 import { authFetch } from '@/lib/session';
 import type { Product } from '@/types/product';
 import ChoicePictures from './ChoicePictures';
@@ -59,6 +60,8 @@ export default function AdminProductEditor({ productId }: { productId: string })
       return true;
     } catch (error) {
       setMessage({ text: problemText(error), isError: true });
+      // Refused because something changed meanwhile (e.g. a sale): show the current numbers.
+      if (error instanceof ApiError && error.status === 409) reload();
       return false;
     } finally {
       setBusy(false);

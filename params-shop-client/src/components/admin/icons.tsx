@@ -69,3 +69,10 @@ export const ChevronIcon = icon(<path d="m9 5 7 7-7 7" />);
 export const BackIcon = icon(<path d="m15 5-7 7 7 7" />);
 export const CheckIcon = icon(<path d="m5 12.5 4.5 4.5L19 7.5" strokeWidth={2.6} />);
 export const DownloadIcon = icon(<path d="M12 3v12m-5-5 5 5 5-5M5 21h14" />);
+export const InventoryIcon = icon(
+  <>
+    <rect x="3" y="13" width="8" height="8" rx="1.5" />
+    <rect x="13" y="13" width="8" height="8" rx="1.5" />
+    <rect x="8" y="3" width="8" height="8" rx="1.5" />
+  </>,
+);

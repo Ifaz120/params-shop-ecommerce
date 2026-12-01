@@ -280,6 +280,27 @@ const updateOrderStatus = async (adminId, orderId, { status: newStatus, note, co
   return transitionStatus(order, newStatus, { changedBy: adminId, note, extraSet });
 };
 
+// Confirms many pending orders. Each goes through the same rules as confirming one, so one that can't be
+// confirmed (cancelled meanwhile, unpaid online order...) is reported and doesn't stop the others.
+const bulkConfirm = async (adminId, ids) => {
+  const found = await Order.find({ _id: { $in: ids } }).select('orderNumber').lean();
+  const numberOf = new Map(found.map((o) => [String(o._id), o.orderNumber]));
+
+  let confirmed = 0;
+  const failed = [];
+  // One after another: a handful of orders, and the results stay easy to follow.
+  for (const id of ids) {
+    try {
+      await updateOrderStatus(adminId, id, { status: ORDER_STATUS.confirmed });
+      confirmed += 1;
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error; // a real fault, not "this order can't be confirmed"
+      failed.push({ id, orderNumber: numberOf.get(id) ?? null, reason: error.message });
+    }
+  }
+  return { confirmed, failed };
+};
+
 // Add or correct the courier / tracking number after the fact.
 const updateShipment = async (orderId, { courier, trackingNumber }) => {
   const set = {};
@@ -306,5 +327,6 @@ export const OrderServices = {
   cancelMyOrder,
   getAllOrders,
   updateOrderStatus,
+  bulkConfirm,
   updateShipment,
 };

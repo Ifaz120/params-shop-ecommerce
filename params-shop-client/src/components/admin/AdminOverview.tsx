@@ -89,7 +89,8 @@ export default function AdminOverview() {
           {awaitingConfirmation.orders.map((order) => <AwaitingRow key={order._id} order={order} now={now} />)}
         </Panel>
 
-        <Panel id="low-stock" title="Low stock" count={lowStock.count} empty="Every variant has more than enough stock."
+        <Panel id="low-stock" title="Low stock" count={lowStock.count}
+          link={{ href: '/admin/inventory?view=low', label: 'See all' }} empty="Every variant has more than enough stock."
           more={`${lowStock.count > lowStock.variants.length
             ? `Showing the ${lowStock.variants.length} emptiest of ${lowStock.count}. ` : ''}Low means ${lowStock.threshold} or fewer left.`}>
           {lowStock.variants.map((variant) => <LowStockRow key={variant.variantId} variant={variant} />)}

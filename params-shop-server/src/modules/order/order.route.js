@@ -22,6 +22,12 @@ router.get(
   validateRequest(OrderValidations.getAllOrdersSchema),
   OrderControllers.getAllOrders,
 );
+router.post(
+  '/bulk-confirm',
+  auth(USER_ROLE.admin),
+  validateRequest(OrderValidations.bulkConfirmSchema),
+  OrderControllers.bulkConfirm,
+);
 router.patch(
   '/:id/status',
   auth(USER_ROLE.admin),

@@ -13,3 +13,10 @@ export const taka = z
 // Forms usually send "" for an empty input, so "" and null both mean "clear it".
 export const clearable = (schema) =>
   z.preprocess((value) => (value === '' ? null : value), schema.nullable()).optional();
+
+// The ids picked for a bulk action. Repeats are dropped.
+export const idList = z
+  .array(objectId)
+  .min(1, 'Select at least one')
+  .max(100, 'At most 100 at a time')
+  .transform((ids) => [...new Set(ids)]);

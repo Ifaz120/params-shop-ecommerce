@@ -33,6 +33,11 @@ const updateOrderStatus = async (req, res) => {
   sendResponse(res, { message: `Order marked as ${order.status}`, data: order });
 };
 
+const bulkConfirm = async (req, res) => {
+  const result = await OrderServices.bulkConfirm(req.user._id, req.body.ids);
+  sendResponse(res, { message: `${result.confirmed} confirmed`, data: result });
+};
+
 const updateShipment = async (req, res) => {
   const order = await OrderServices.updateShipment(req.params.id, req.body);
   sendResponse(res, { message: 'Shipment details updated', data: order });
@@ -45,5 +50,6 @@ export const OrderControllers = {
   cancelMyOrder,
   getAllOrders,
   updateOrderStatus,
+  bulkConfirm,
   updateShipment,
 };

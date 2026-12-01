@@ -28,6 +28,12 @@ router.get('/:slug', ProductControllers.getProductBySlug);
 
 // --- Admin only: the product itself ---
 router.post('/', admin, validateRequest(ProductValidations.createProductSchema), ProductControllers.createProduct);
+router.post(
+  '/bulk-visibility',
+  admin,
+  validateRequest(ProductValidations.bulkVisibilitySchema),
+  ProductControllers.bulkSetVisibility,
+);
 router.patch('/:id', admin, validateRequest(ProductValidations.updateProductSchema), ProductControllers.updateProduct);
 router.delete('/:id', admin, validateRequest(ProductValidations.deleteProductSchema), ProductControllers.deleteProduct);
 

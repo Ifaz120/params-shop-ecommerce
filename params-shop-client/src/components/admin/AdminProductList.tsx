@@ -1,19 +1,24 @@
 'use client';
 // /admin/products: every product, hidden ones included, newest first. Search by name, brand or SKU.
+// "Select" shows or hides several products at once.
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { formatPrice } from '@/lib/format';
 import type { Product } from '@/types/product';
 import AdminHeader from './AdminHeader';
 import ExportButton from './ExportButton';
-import { list, listRow, primary, thumb } from './formStyles';
+import { BulkBar, SelectableRow, SelectToolbar, useSelection } from './BulkSelect';
+import { list, listRow, primary, small, thumb } from './formStyles';
 import { ChevronIcon, PlusIcon } from './icons';
 import Pager from './Pager';
 import Pill from './Pill';
 import SearchBar from './SearchBar';
+import Toast, { type Message } from './Toast';
+import { authFetch } from '@/lib/session';
 
 const BASE = '/admin/products';
 
@@ -33,6 +38,27 @@ export default function AdminProductList() {
   const page = /^\d{1,6}$/.test(raw) && Number(raw) > 0 ? Number(raw) : 1;
   const query = new URLSearchParams({ page: String(page), limit: '20', ...(search && { search }) });
   const { value, reload } = useMyData<Product[]>(`/products/all?${query}`);
+  const selection = useSelection(query.toString());
+  const [message, setMessage] = useState<Message>(null);
+  const [busy, setBusy] = useState(false);
+
+  const setVisibility = async (isActive: boolean) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { data } = await authFetch<{ matched: number }>('/products/bulk-visibility', {
+        method: 'POST',
+        body: { ids: selection.ids, isActive },
+      });
+      const what = `${data.matched} ${data.matched === 1 ? 'product' : 'products'}`;
+      setMessage({ text: isActive ? `${what} now visible.` : `${what} hidden from the shop.`, isError: false });
+      selection.stop();
+    } catch {
+      setMessage({ text: 'Couldn’t update the products. Please try again.', isError: true });
+    }
+    setBusy(false);
+    reload();
+  };
 
   return (
     <>
@@ -68,14 +94,16 @@ export default function AdminProductList() {
         </StatusMessage>
       ) : (
         <>
-          <ul className={`${list} mt-4`}>
+          <SelectToolbar selection={selection} all={value.data.map((p) => p._id)} onStart={() => setMessage(null)} />
+          <ul className={list}>
             {value.data.map((product) => {
               const onSale = product.variants.filter((v) => v.isActive);
               const stock = onSale.reduce((n, v) => n + v.stock, 0);
               const { minPrice, maxPrice } = product;
               return (
                 <li key={product._id}>
-                  <Link href={`${BASE}/${product._id}`} className={listRow}>
+                  <SelectableRow selection={selection} id={product._id} href={`${BASE}/${product._id}`}
+                    name={product.name} className={listRow}>
                     <span className={thumb}>
                       {product.images[0] && <Image src={product.images[0]} alt="" fill unoptimized className="object-cover" />}
                     </span>
@@ -95,14 +123,19 @@ export default function AdminProductList() {
                       </span>
                     </span>
                     <ChevronIcon className="size-4 text-base-content/40" />
-                  </Link>
+                  </SelectableRow>
                 </li>
               );
             })}
           </ul>
+          <BulkBar count={selection.ids.length}>
+            <button type="button" disabled={busy} onClick={() => setVisibility(true)} className={small}>Show</button>
+            <button type="button" disabled={busy} onClick={() => setVisibility(false)} className={primary}>Hide</button>
+          </BulkBar>
           <Pager page={page} totalPages={value.meta?.totalPages} href={(p) => listHref(search, p)} />
         </>
       )}
+      <Toast message={message} onClose={() => setMessage(null)} />
     </>
   );
 }

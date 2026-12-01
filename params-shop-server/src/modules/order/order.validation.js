@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { objectId } from '../../utils/zodHelpers.js';
+import { idList, objectId } from '../../utils/zodHelpers.js';
 import { deliveryAddressZod } from '../../utils/deliveryAddress.js';
 import { ORDER_STATUSES, PAYMENT_METHODS, PAYMENT_STATUS } from './order.constant.js';
 
@@ -49,6 +49,8 @@ export const updateOrderStatusSchema = z.object({
   body: z.object({ status: z.enum(ORDER_STATUSES), note: optionalNote, ...courierFields }),
 });
 
+export const bulkConfirmSchema = z.object({ body: z.object({ ids: idList }) });
+
 export const updateShipmentSchema = z.object({
   params: idParams,
   body: z
@@ -63,5 +65,6 @@ export const OrderValidations = {
   orderIdSchema,
   cancelMyOrderSchema,
   updateOrderStatusSchema,
+  bulkConfirmSchema,
   updateShipmentSchema,
 };

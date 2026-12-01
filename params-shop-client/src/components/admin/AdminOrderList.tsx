@@ -1,8 +1,10 @@
 'use client';
 // /admin/orders: every order, newest first, 20 per page. Filter by status, search by Order Number or phone.
+// "Select" confirms several pending orders at once (after phoning the customers).
 import Link from 'next/link';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { ADMIN_STATUS_LABEL, orderListQuery, readOrderFilters, STATUSES } from '@/lib/adminOrders';
@@ -12,16 +14,46 @@ import type { AdminOrder } from '@/types/order';
 import AdminHeader, { iconButton } from './AdminHeader';
 import AdminStatusBadge from './AdminStatusBadge';
 import ExportButton from './ExportButton';
-import { chip, chipRow } from './formStyles';
+import { BulkBar, SelectableRow, SelectToolbar, useSelection } from './BulkSelect';
+import { chip, chipRow, primary, small } from './formStyles';
 import { ChevronIcon, RefreshIcon } from './icons';
 import Pager from './Pager';
 import SearchBar from './SearchBar';
+import Toast, { type Message } from './Toast';
+import { ApiError } from '@/lib/api';
+import { authFetch } from '@/lib/session';
 
 const BASE = '/admin/orders';
+type BulkResult = { confirmed: number; failed: { orderNumber: string | null; reason: string }[] };
+const orders = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`;
 export default function AdminOrderList() {
   const router = useRouter();
   const { status, search, page } = readOrderFilters(useSearchParams());
-  const { value, reload } = useMyData<AdminOrder[]>(`/orders${orderListQuery({ status, search, page })}`);
+  const listQuery = orderListQuery({ status, search, page });
+  const { value, reload } = useMyData<AdminOrder[]>(`/orders${listQuery}`);
+  const selection = useSelection(listQuery);
+  const [message, setMessage] = useState<Message>(null);
+  const [busy, setBusy] = useState(false);
+  const pending = value && typeof value === 'object'
+    ? value.data.filter((o) => o.status === 'pending').map((o) => o._id) : [];
+
+  const confirm = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const { data } = await authFetch<BulkResult>('/orders/bulk-confirm', { method: 'POST', body: { ids: selection.ids } });
+      const problems = data.failed.map((f) => `${f.orderNumber ?? 'An order'}: ${f.reason}`).join('. ');
+      setMessage({
+        text: `${orders(data.confirmed)} confirmed.${problems ? ` Not confirmed: ${problems}` : ''}`,
+        isError: data.failed.length > 0,
+      });
+      selection.stop();
+    } catch (error) {
+      setMessage({ text: error instanceof ApiError ? error.message : 'Couldn’t confirm. Please try again.', isError: true });
+    }
+    setBusy(false);
+    reload();
+  };
 
   return (
     <>
@@ -70,6 +102,9 @@ export default function AdminOrderList() {
         </StatusMessage>
       ) : (
         <>
+          {pending.length > 0 && (
+            <SelectToolbar selection={selection} all={pending} onStart={() => setMessage(null)} hint="Only pending orders can be confirmed." />
+          )}
           <ul className="surface divide-y divide-base-300/70 overflow-hidden">
             {value.data.map((order) => {
               const count = order.items.reduce((n, item) => n + item.quantity, 0);
@@ -77,7 +112,8 @@ export default function AdminOrderList() {
               const image = order.items[0]?.image;
               return (
                 <li key={order._id}>
-                  <Link href={`${BASE}/${order._id}`}
+                  <SelectableRow selection={selection} id={order._id} href={`${BASE}/${order._id}`}
+                    name={order.orderNumber} disabled={order.status !== 'pending'}
                     className="flex items-center gap-3 p-3 break-words transition-colors hover:bg-base-300/30 active:bg-base-300/50 sm:p-4">
                     {/* The first item's photo; a "+2" says there are more lines. */}
                     <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-base-300/60">
@@ -103,15 +139,34 @@ export default function AdminOrderList() {
                       </span>
                     </span>
                     <ChevronIcon className="hidden size-4 text-base-content/40 sm:block" />
-                  </Link>
+                  </SelectableRow>
                 </li>
               );
             })}
           </ul>
+          <BulkBar count={selection.ids.length}>
+            {/* key + the bar disappearing at 0 picks: any change to the picks cancels "are you sure?". */}
+            <ConfirmButtons key={selection.ids.join()} count={selection.ids.length} busy={busy} onConfirm={confirm} />
+          </BulkBar>
           <Pager page={page} totalPages={value.meta?.totalPages} previous="Newer" next="Older"
             href={(p) => `${BASE}${orderListQuery({ status, search, page: p })}`} />
         </>
       )}
+      <Toast message={message} onClose={() => setMessage(null)} />
+    </>
+  );
+}
+
+// Confirming can't be undone (only cancelled), so it asks once more.
+function ConfirmButtons({ count, busy, onConfirm }: { count: number; busy: boolean; onConfirm: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) {
+    return <button type="button" onClick={() => setAsking(true)} className={primary}>Confirm orders</button>;
+  }
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={onConfirm} className={primary}>Yes, confirm {count}</button>
+      <button type="button" disabled={busy} onClick={() => setAsking(false)} className={small}>No</button>
     </>
   );
 }

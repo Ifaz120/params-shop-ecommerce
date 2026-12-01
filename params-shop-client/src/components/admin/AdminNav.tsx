@@ -6,13 +6,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLayoutEffect, useRef } from 'react';
 import {
-  CategoriesIcon, CustomersIcon, MoreIcon, OrdersIcon, OverviewIcon, ProductsIcon, SettingsIcon, ShopIcon,
+  CategoriesIcon, CustomersIcon, InventoryIcon, MoreIcon, OrdersIcon, OverviewIcon, ProductsIcon, SettingsIcon, ShopIcon,
 } from './icons';
 
 const LINKS = [
   { href: '/admin', label: 'Overview', Icon: OverviewIcon },
   { href: '/admin/orders', label: 'Orders', Icon: OrdersIcon },
   { href: '/admin/products', label: 'Products', Icon: ProductsIcon },
+  { href: '/admin/inventory', label: 'Inventory', Icon: InventoryIcon },
   { href: '/admin/categories', label: 'Categories', Icon: CategoriesIcon },
   { href: '/admin/customers', label: 'Customers', Icon: CustomersIcon },
   { href: '/admin/settings', label: 'Settings', Icon: SettingsIcon },

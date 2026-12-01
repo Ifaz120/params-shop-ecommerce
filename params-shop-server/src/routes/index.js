@@ -12,6 +12,7 @@ import { SettingsRoutes } from '../modules/settings/settings.route.js';
 import { DashboardRoutes } from '../modules/dashboard/dashboard.route.js';
 import { UploadRoutes } from '../modules/upload/upload.route.js';
 import { ExportRoutes } from '../modules/export/export.route.js';
+import { InventoryRoutes } from '../modules/inventory/inventory.route.js';
 
 const router = Router();
 
@@ -27,6 +28,7 @@ const moduleRoutes = [
   { path: '/dashboard', route: DashboardRoutes },
   { path: '/uploads', route: UploadRoutes },
   { path: '/exports', route: ExportRoutes },
+  { path: '/inventory', route: InventoryRoutes },
 ];
 
 moduleRoutes.forEach(({ path, route }) => router.use(path, route));

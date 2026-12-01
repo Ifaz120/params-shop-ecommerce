@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { clearable, objectId, taka } from '../../utils/zodHelpers.js';
+import { clearable, idList, objectId, taka } from '../../utils/zodHelpers.js';
 import { MAX_OPTION_VALUES, MAX_OPTIONS, MAX_VARIANTS, PRODUCT_SORT_OPTIONS } from './product.constant.js';
 
 // Zod checks the SHAPE of each request. Rules that connect options and variants
@@ -94,10 +94,16 @@ export const replaceOptionsSchema = z.object({
   params: productId,
 });
 
+export const bulkVisibilitySchema = z.object({ body: z.object({ ids: idList, isActive: z.boolean() }) });
+
 export const addVariantSchema = z.object({ body: newVariant, params: productId });
 
 export const updateVariantSchema = z.object({
-  body: z.object(variantFields).partial().refine(noDiscountAbovePrice, discountRule),
+  // expectedStock: send it with `stock` and the change is refused if the stock moved meanwhile.
+  body: z
+    .object({ ...variantFields, expectedStock: z.number().int().min(0) })
+    .partial()
+    .refine(noDiscountAbovePrice, discountRule),
   params: variantParams,
 });
 
@@ -110,6 +116,7 @@ export const ProductValidations = {
   getProductByIdSchema,
   createProductSchema,
   updateProductSchema,
+  bulkVisibilitySchema,
   replaceOptionsSchema,
   addVariantSchema,
   updateVariantSchema,

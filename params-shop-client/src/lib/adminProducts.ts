@@ -53,11 +53,14 @@ export const draftOf = (v: ProductVariant): VariantDraft => ({
 export const variantChanges = (saved: ProductVariant, draft: VariantDraft) => {
   const before = draftOf(saved);
   const next = variantBody(saved.values, draft);
-  const changes: Partial<ReturnType<typeof variantBody>> = {};
+  const changes: Partial<ReturnType<typeof variantBody>> & { expectedStock?: number } = {};
   if (draft.sku.trim() !== before.sku) changes.sku = next.sku;
   if (draft.price !== before.price) changes.price = next.price;
   if (draft.discountPrice !== before.discountPrice) changes.discountPrice = next.discountPrice;
-  if (draft.stock !== before.stock) changes.stock = next.stock;
+  if (draft.stock !== before.stock) {
+    changes.stock = next.stock;
+    changes.expectedStock = saved.stock; // the server refuses if a sale changed it meanwhile
+  }
   return changes;
 };
 
