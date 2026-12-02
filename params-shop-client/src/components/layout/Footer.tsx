@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { siteConfig } from '@/config/site';
 import { getStore } from '@/lib/store';
 import FooterAccount from './FooterAccount';
-import StoreMark from './StoreMark';
+import StoreMark, { hasBrandLogo } from './StoreMark';
 
 // Note: no `new Date().getFullYear()` here. With cacheComponents on, reading the current time
 // during render makes Next treat the component as dynamic; a fixed footer is simpler for now.
@@ -19,7 +19,7 @@ export default async function Footer() {
         <aside className="min-w-0 max-sm:col-span-2">
           {/* Unlike the header, a long name wraps here instead of being cut off. */}
           <div className="max-w-xs font-display text-lg font-bold wrap-anywhere">
-            {store.logo ? <StoreMark name={store.name} logo={store.logo} /> : store.name}
+            {hasBrandLogo(store) ? <StoreMark name={store.name} logo={store.logo} /> : store.name}
           </div>
           <p className="max-w-xs text-sm text-base-content/70">{siteConfig.description}</p>
         </aside>
