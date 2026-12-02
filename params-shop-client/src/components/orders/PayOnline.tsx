@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api';
 import { ONLINE_PAYMENT_MINUTES, isAwaitingPayment } from '@/lib/orders';
-import { startPayment, type PaymentResult } from '@/lib/payments';
+import { paymentErrorMessage, startPayment, type PaymentResult } from '@/lib/payments';
 import type { Order } from '@/types/order';
 
 const card = 'mb-6 rounded-3xl bg-base-200 p-5 break-words sm:p-6'; // sits above the order's two columns
@@ -79,17 +79,14 @@ export default function PayOnline({ order, result, reload }: { order: Order; res
       window.location.assign(await startPayment(order._id)); // leaves the site: no need to stop the spinner
     } catch (error) {
       setBusy(false);
-      setProblem(
-        error instanceof ApiError && error.status > 0 && error.status < 500
-          ? error.message
-          : 'The payment page could not be opened. Please try again.',
-      );
+      setProblem(paymentErrorMessage(error));
       if (error instanceof ApiError && error.status === 400) reload(); // e.g. the time ran out and the order was cancelled
     }
   };
 
   const headline =
-    result === 'failed' ? 'Your payment did not go through'
+    result === 'error' ? 'We could not open the payment page'
+    : result === 'failed' ? 'Your payment did not go through'
     : result === 'cancelled' ? 'You cancelled the payment'
     : confirming ? 'Confirming your payment…'
     : 'Pay for this order';

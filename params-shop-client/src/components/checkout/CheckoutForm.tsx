@@ -113,7 +113,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
         try {
           window.location.assign(await startPayment(order._id));
         } catch {
-          router.replace(`/orders/${order._id}?payment=failed`);
+          router.replace(`/orders/${order._id}?payment=error`);
         }
         return;
       }
