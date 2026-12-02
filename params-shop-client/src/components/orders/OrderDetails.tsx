@@ -2,6 +2,7 @@
 // /orders/<id>: one order with its progress, history, courier, items, address, and "Cancel" while pending.
 import Link from 'next/link';
 import { useLayoutEffect, useState } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
@@ -71,7 +72,7 @@ export default function OrderDetails({ orderId, payment = null }: { orderId: str
       </div>
       <p className="-mt-4 mb-6 text-sm text-base-content/70">Placed {formatDate(order.createdAt)}</p>
       {notice && (
-        <p role="alert" className="mb-6 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
+        <p className="mb-6 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
           {notice}
         </p>
       )}
@@ -194,6 +195,7 @@ type CancelProps = { order: Order; onCancelled: (order: Order) => void; onFailed
 
 // Two steps (ask, then confirm) so a stray tap can't cancel an order.
 function CancelOrder({ order, onCancelled, onFailed }: CancelProps) {
+  const toast = useToast();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -216,11 +218,17 @@ function CancelOrder({ order, onCancelled, onFailed }: CancelProps) {
         method: 'PATCH',
         body: { reason: reason.trim() || undefined },
       });
+      toast.success(`Order ${order.orderNumber} cancelled.${order.paymentStatus === 'paid' ? ' The shop will refund your payment.' : ''}`);
       onCancelled(data);
     } catch (error) {
       const reachable = error instanceof ApiError && error.status > 0 && error.status < 500;
-      if (reachable) onFailed(error.message);
-      else setProblem('Cannot reach the server. Please try again.');
+      if (reachable) {
+        toast.error(error.message);
+        onFailed(error.message);
+      } else {
+        setProblem('Cannot reach the server. Please try again.');
+        toast.error('Cannot reach the server. Please try again.');
+      }
     } finally {
       setBusy(false);
     }
@@ -254,7 +262,7 @@ function CancelOrder({ order, onCancelled, onFailed }: CancelProps) {
         </div>
       )}
       {problem && (
-        <p role="alert" className="mt-3 text-sm font-medium text-error">
+        <p className="mt-3 text-sm font-medium text-error">
           {problem}
         </p>
       )}

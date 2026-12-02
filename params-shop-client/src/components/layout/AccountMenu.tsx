@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
+import { useToast } from '@/components/ui/Feedback';
 import { UserIcon } from '@/components/icons';
 import { loginHref, safeNext } from '@/lib/redirect';
 
@@ -12,6 +13,7 @@ export default function AccountMenu() {
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const router = useRouter();
+  const toast = useToast();
 
   // Which page the menu was opened on: moving to another page closes it by itself.
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -53,9 +55,11 @@ export default function AccountMenu() {
     try {
       await logOut();
       setOpenOn(null);
+      toast.success('You have been logged out.');
       router.push('/login?loggedOut=1');
     } catch {
       setProblem('Could not log out. Please try again.');
+      toast.error('Could not log out. Please try again.');
     }
   };
 
@@ -87,7 +91,7 @@ export default function AccountMenu() {
           <button type="button" onClick={onLogOut} className="press btn btn-ghost btn-sm tap w-full justify-start">
             Log out
           </button>
-          {problem && <p role="alert" className="px-3 py-1 text-sm text-error">{problem}</p>}
+          {problem && <p className="px-3 py-1 text-sm text-error">{problem}</p>}
         </div>
       )}
     </div>

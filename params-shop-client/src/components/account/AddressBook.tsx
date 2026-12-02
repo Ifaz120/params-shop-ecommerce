@@ -2,6 +2,7 @@
 // Saved delivery addresses: add, edit, make default, delete. The default one is filled in at checkout.
 // Every request answers with the whole updated list, which replaces ours (no guessing on this side).
 import { useState } from 'react';
+import { useConfirm, useToast } from '@/components/ui/Feedback';
 import { ApiError } from '@/lib/api';
 import { emptyAddress, fromSaved } from '@/lib/delivery';
 import { authFetch } from '@/lib/session';
@@ -16,7 +17,8 @@ const small = 'press btn btn-sm tap rounded-full';
 
 export default function AddressBook({ addresses, onChange }: Props) {
   const [open, setOpen] = useState<'new' | string | null>(null); // 'new', an address id being edited, or none
-  const [confirming, setConfirming] = useState<string | null>(null); // id waiting for "Delete?"
+  const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState('');
 
@@ -26,27 +28,42 @@ export default function AddressBook({ addresses, onChange }: Props) {
   const add = async (address: DeliveryAddress, makeDefault: boolean) => {
     await request('/users/me/addresses', 'POST', { ...address, ...(makeDefault && { isDefault: true }) });
     setOpen(null);
+    toast.success('Address saved.');
   };
 
   const save = (id: string) => async (address: DeliveryAddress, makeDefault: boolean) => {
     await request(`/users/me/addresses/${id}`, 'PATCH', { ...address, ...(makeDefault && { isDefault: true }) });
     setOpen(null);
+    toast.success('Address updated.');
   };
 
   // Quick actions on a card (make default, delete): one at a time, problems shown above the list.
-  const act = async (id: string, path: string, method: string, body?: object) => {
+  const act = async (id: string, path: string, method: string, success: string, body?: object) => {
     setBusy(id);
     setProblem('');
     try {
       await request(path, method, body);
-      setConfirming(null);
+      toast.success(success);
     } catch (error) {
-      setProblem(error instanceof ApiError && error.status > 0 && error.status < 500
+      const text = error instanceof ApiError && error.status > 0 && error.status < 500
         ? error.message
-        : 'Something went wrong. Check your connection and try again.');
+        : 'Something went wrong. Check your connection and try again.';
+      setProblem(text);
+      toast.error(text);
     } finally {
       setBusy(null);
     }
+  };
+
+  const askDelete = async (a: SavedAddress) => {
+    const ok = await confirm({
+      title: 'Delete this address?',
+      text: `${a.fullName}, ${a.addressLine}, ${a.district}`,
+      confirmLabel: 'Delete',
+      cancelLabel: 'Keep it',
+      danger: true,
+    });
+    if (ok) await act(a._id, `/users/me/addresses/${a._id}`, 'DELETE', 'Address deleted.');
   };
 
   const full = addresses.length >= MAX_ADDRESSES;
@@ -56,7 +73,7 @@ export default function AddressBook({ addresses, onChange }: Props) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 id="addresses-title" className="font-display text-xl font-bold">Saved addresses</h2>
         {open !== 'new' && (
-          <button type="button" disabled={full} onClick={() => { setOpen('new'); setConfirming(null); }}
+          <button type="button" disabled={full} onClick={() => setOpen('new')}
             className="press btn btn-sm btn-primary tap rounded-full">
             Add an address
           </button>
@@ -65,7 +82,7 @@ export default function AddressBook({ addresses, onChange }: Props) {
       {full && open !== 'new' && (
         <p className="mb-4 text-sm text-base-content/70">You can save up to {MAX_ADDRESSES} addresses. Delete one to add another.</p>
       )}
-      {problem && <p role="alert" className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
+      {problem && <p className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
 
       {open === 'new' && (
         <div className="mb-4">
@@ -98,39 +115,25 @@ export default function AddressBook({ addresses, onChange }: Props) {
                 </p>
                 {a.note && <p className="mt-1 text-sm text-base-content/70">Note: {a.note}</p>}
 
-                {confirming === a._id ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Confirm delete">
-                    <span className="text-sm font-medium">Delete this address?</span>
-                    <button type="button" disabled={busy === a._id}
-                      onClick={() => act(a._id, `/users/me/addresses/${a._id}`, 'DELETE')}
-                      className={`${small} btn-error`}>
-                      {busy === a._id && <span className="loading loading-spinner loading-xs" />}
-                      Delete
-                    </button>
-                    <button type="button" disabled={busy === a._id} onClick={() => setConfirming(null)} className={`${small} btn-ghost`}>
-                      Keep
-                    </button>
-                  </div>
-                ) : (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={!!busy} onClick={() => { setOpen(a._id); setConfirming(null); setProblem(''); }}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" disabled={!!busy} onClick={() => { setOpen(a._id); setProblem(''); }}
+                    className={`${small} border-base-300 bg-base-200`}>
+                    Edit
+                  </button>
+                  {!a.isDefault && (
+                    <button type="button" disabled={!!busy}
+                      onClick={() => act(a._id, `/users/me/addresses/${a._id}`, 'PATCH', 'Default address changed.', { isDefault: true })}
                       className={`${small} border-base-300 bg-base-200`}>
-                      Edit
+                      {busy === a._id && <span className="loading loading-spinner loading-xs" />}
+                      Make default
                     </button>
-                    {!a.isDefault && (
-                      <button type="button" disabled={!!busy}
-                        onClick={() => act(a._id, `/users/me/addresses/${a._id}`, 'PATCH', { isDefault: true })}
-                        className={`${small} border-base-300 bg-base-200`}>
-                        {busy === a._id && <span className="loading loading-spinner loading-xs" />}
-                        Make default
-                      </button>
-                    )}
-                    <button type="button" disabled={!!busy} onClick={() => { setConfirming(a._id); setProblem(''); }}
-                      className={`${small} btn-ghost text-error`}>
-                      Delete
-                    </button>
-                  </div>
-                )}
+                  )}
+                  <button type="button" disabled={!!busy} onClick={() => { setProblem(''); void askDelete(a); }}
+                    className={`${small} btn-ghost text-error`}>
+                    {busy === a._id && <span className="loading loading-spinner loading-xs" />}
+                    Delete
+                  </button>
+                </div>
               </li>
             ),
           )}

@@ -1,9 +1,9 @@
 'use client';
 // The interactive part of a product page: picture, price, option buttons, quantity, add to cart.
 // Everything shown depends on ONE piece of state: which variant is chosen.
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useState } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useCart } from '@/components/cart/CartProvider';
 import { ApiError } from '@/lib/api';
@@ -14,8 +14,6 @@ import { changeOption, isInStock, linkedPhoto, MAX_PER_ITEM, startingVariant } f
 import type { Product } from '@/types/product';
 import ProductArt from './ProductArt';
 
-type Message = { kind: 'added' | 'problem'; text: string } | null;
-
 export default function ProductView({ product, wantedVariant }: { product: Product; wantedVariant?: string }) {
   const { status } = useAuth();
   const { addItem } = useCart();
@@ -24,12 +22,11 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
   const [quantity, setQuantity] = useState(1);
   const [photo, setPhoto] = useState(() => linkedPhoto(product, variant) ?? 0);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
+  const toast = useToast();
 
   // Next.js keeps a page alive (hidden) after you leave it: drop old messages.
   useLayoutEffect(
     () => () => {
-      setMessage(null);
       setBusy(false);
     },
     [],
@@ -50,24 +47,25 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
     const showingLinked = product.optionImages?.some((link) => link.image === product.images[photo]);
     setPhoto(linkedPhoto(product, next) ?? (showingLinked ? 0 : photo));
     setQuantity(1);
-    setMessage(null);
   };
 
-  const signInFirst = () => router.push(loginHref(`/products/${product.slug}?variant=${variant._id}`));
+  const signInFirst = () => {
+    toast.info('Please sign in to add items to your cart.');
+    router.push(loginHref(`/products/${product.slug}?variant=${variant._id}`));
+  };
 
   const addToCart = async () => {
     if (status !== 'authenticated') return signInFirst();
     setBusy(true);
-    setMessage(null);
     try {
       // Only ids and a quantity are sent. The server decides the price.
       const data = await addItem(product._id, variant._id, quantity);
       const inCart = data.items.find((i) => i.variantId === variant._id)?.quantity ?? quantity;
-      setMessage({ kind: 'added', text: `Added to your cart. You now have ${inCart} of this one.` });
+      toast.success(`Added to your cart. You now have ${inCart} of this one.`, { action: { label: 'View cart', href: '/cart' } });
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return signInFirst();
       const reachable = error instanceof ApiError && error.status > 0 && error.status < 500;
-      setMessage({ kind: 'problem', text: reachable ? error.message : 'Cannot reach the server. Please try again.' });
+      toast.error(reachable ? error.message : 'Cannot reach the server. Please try again.');
       if (reachable) router.refresh(); // stock may have changed since the page was loaded
     } finally {
       setBusy(false);
@@ -134,7 +132,7 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
         ))}
 
         {/* Phones: this stays at the bottom of the screen until you scroll past its own place
-            (CSS `sticky`). The result message is inside it, so it can't appear out of view. */}
+            (CSS `sticky`). The result of adding is shown as a toast at the top of the screen. */}
         <div className="mt-8 max-md:sticky max-md:bottom-0 max-md:z-20 max-md:-mx-4 max-md:border-t max-md:border-base-300 max-md:bg-base-100 max-md:px-4 max-md:pt-3 max-md:pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-3">
             <div role="group" aria-label="Quantity" className="flex items-center rounded-full border border-base-300 bg-base-200">
@@ -154,19 +152,6 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
               {soldOut ? 'Out of stock' : busy ? 'Adding…' : 'Add to cart'}
             </button>
           </div>
-          {message && (
-            <p role={message.kind === 'problem' ? 'alert' : 'status'}
-              className={`swap-in mt-3 rounded-2xl border px-4 py-3 text-sm font-medium ${
-                message.kind === 'problem' ? 'border-error text-error' : 'border-base-300 bg-base-200'
-              }`}>
-              {message.text}
-              {message.kind === 'added' && (
-                <Link href="/cart" className="link link-primary tap ml-2 inline-flex items-center font-semibold">
-                  View cart
-                </Link>
-              )}
-            </p>
-          )}
         </div>
         {status === 'guest' && !soldOut && (
           <p className="mt-2 text-sm text-base-content/70">You will be asked to sign in first.</p>

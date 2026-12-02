@@ -2,6 +2,7 @@
 // Name + mobile number. The email is the sign-in email (Google's, for customers), so it is shown, not edited.
 // The phone saved here fills the checkout form for a first address.
 import { useId, useState, type FormEvent } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ApiError } from '@/lib/api';
 import { normalisePhone } from '@/lib/delivery';
@@ -20,6 +21,7 @@ const check = (name: string, phone: string): Errors => {
 export default function ProfileForm({ profile, onSaved }: { profile: Profile; onSaved: (profile: Profile) => void }) {
   const id = useId();
   const { updateUser } = useAuth();
+  const toast = useToast();
   const [name, setName] = useState(profile.name);
   const [phone, setPhone] = useState(profile.phone ?? '');
   const [errors, setErrors] = useState<Errors>({});
@@ -35,6 +37,7 @@ export default function ProfileForm({ profile, onSaved }: { profile: Profile; on
     setProblem('');
     const firstWrong = Object.keys(found)[0];
     if (firstWrong) {
+      toast.error('Please check the highlighted fields.');
       (form.elements.namedItem(firstWrong) as HTMLElement).focus();
       return;
     }
@@ -47,14 +50,18 @@ export default function ProfileForm({ profile, onSaved }: { profile: Profile; on
       onSaved(data);
       updateUser(data);
       setState('saved');
+      toast.success('Your details were saved.');
     } catch (error) {
       setState('idle');
       if (error instanceof ApiError && error.status === 400 && error.errorSources.length) {
         setErrors(Object.fromEntries(error.errorSources.map((s) => [String(s.path), s.message])));
+        toast.error('Please check the highlighted fields.');
       } else {
-        setProblem(error instanceof ApiError && error.status > 0 && error.status < 500
+        const text = error instanceof ApiError && error.status > 0 && error.status < 500
           ? error.message
-          : 'Could not save. Check your connection and try again.');
+          : 'Could not save. Check your connection and try again.';
+        setProblem(text);
+        toast.error(text);
       }
     }
   };
@@ -97,7 +104,7 @@ export default function ProfileForm({ profile, onSaved }: { profile: Profile; on
           {profile.role === 'customer' ? 'From your Google account.' : 'Your sign-in email.'} It can’t be changed here.
         </p>
       </div>
-      {problem && <p role="alert" className="rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
+      {problem && <p className="rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={state === 'saving'} className="press btn btn-primary rounded-full">
           {state === 'saving' && <span className="loading loading-spinner loading-sm" />}

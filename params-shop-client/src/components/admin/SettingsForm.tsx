@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { problemText } from '@/lib/adminProducts';
 import { SOCIAL, settingsBody, settingsDraft, type SettingsDraft } from '@/lib/adminSettings';
+import { useToast } from '@/components/ui/Feedback';
 import { authFetch } from '@/lib/session';
 import type { AdminSettings } from '@/types/settings';
 import { card, field, label, primary, secondary, small } from './formStyles';
@@ -23,6 +24,7 @@ export default function SettingsForm({ settings, onEdit, onSaved }: Props) {
   const [draft, setDraft] = useState(() => settingsDraft(settings));
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const toast = useToast();
   const [problem, setProblem] = useState('');
   const changed = JSON.stringify(draft) !== JSON.stringify(settingsDraft(settings));
 
@@ -48,6 +50,7 @@ export default function SettingsForm({ settings, onEdit, onSaved }: Props) {
       onSaved(data);
     } catch (error) {
       setProblem(problemText(error));
+      toast.error(problemText(error));
     } finally {
       setBusy(false);
     }

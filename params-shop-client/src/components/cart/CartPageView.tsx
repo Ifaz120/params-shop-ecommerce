@@ -2,20 +2,21 @@
 // /cart. It lives in the browser because the cart belongs to the signed-in user, and only the
 // browser holds the access token.
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 import { loginHref } from '@/lib/redirect';
-import type { Cart } from '@/types/cart';
+import type { Cart, CartLine } from '@/types/cart';
 import CartLineItem from './CartLineItem';
 import { useCart } from './CartProvider';
 
 export default function CartPageView() {
   const { status } = useAuth();
-  const { cart, failed, reload, setQuantity, removeItem } = useCart();
+  const { cart, failed, reload, addItem, setQuantity, removeItem } = useCart();
+  const toast = useToast();
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
 
   // Prices and stock may have changed: ask again every time the page is shown.
   // (Next.js keeps left pages alive, and runs effects again when you come back.)
@@ -23,22 +24,36 @@ export default function CartPageView() {
     void reload();
   }, [reload]);
 
-  useLayoutEffect(() => () => setError(''), []);
-
   // One change at a time, so two quick clicks can't fight each other.
-  const change = async (action: () => Promise<Cart>) => {
+  const change = async (action: () => Promise<Cart>, done?: () => void) => {
     setSaving(true);
-    setError('');
     try {
       await action();
+      done?.();
     } catch (problem) {
       const reachable = problem instanceof ApiError && problem.status > 0 && problem.status < 500;
-      setError(reachable ? problem.message : 'Cannot reach the server. Please try again.');
+      toast.error(reachable ? problem.message : 'Cannot reach the server. Please try again.');
       await reload(); // show what the server really has now
     } finally {
       setSaving(false);
     }
   };
+
+  // Removing is not asked twice: it is undone from the toast instead (faster, and just as safe).
+  const remove = (line: CartLine) =>
+    change(() => removeItem(line.variantId), () =>
+      toast.success(`${line.product.name} removed from your cart.`, {
+        action: line.variant && !line.issue
+          ? { label: 'Undo', onClick: () => void change(() => addItem(line.product._id, line.variantId, line.quantity)) }
+          : undefined,
+      }));
+
+  // A failed reload leaves the old numbers on screen: say so once per failure.
+  const told = useRef(false);
+  useEffect(() => {
+    if (failed && cart && !told.current) toast.error('Could not refresh your cart. Prices and stock may be out of date.');
+    told.current = failed;
+  }, [failed, cart, toast]);
 
   if (status === 'guest') {
     return (
@@ -82,13 +97,8 @@ export default function CartPageView() {
     <>
       <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Your cart</h1>
 
-      {error && (
-        <p role="alert" className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
-          {error}
-        </p>
-      )}
-      {failed && !error && (
-        <p role="alert" className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
+      {failed && (
+        <p className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
           Could not refresh your cart. Prices and stock may be out of date.
         </p>
       )}
@@ -98,7 +108,7 @@ export default function CartPageView() {
           {items.map((line) => (
             <CartLineItem key={line.variantId} line={line} disabled={saving}
               onQuantity={(quantity) => void change(() => setQuantity(line.variantId, quantity))}
-              onRemove={() => void change(() => removeItem(line.variantId))} />
+              onRemove={() => void remove(line)} />
           ))}
         </ul>
 

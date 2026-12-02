@@ -3,6 +3,7 @@
 // one at a time. Hands back the web addresses of the ones that made it.
 import { useState } from 'react';
 import { problemText } from '@/lib/adminProducts';
+import { useToast } from '@/components/ui/Feedback';
 import { authFetch } from '@/lib/session';
 import { small } from './formStyles';
 
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function UploadButton({ text, max = 1, onUploaded, onUploading }: Props) {
+  const toast = useToast();
   const [progress, setProgress] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -40,7 +42,11 @@ export default function UploadButton({ text, max = 1, onUploaded, onUploading }:
         failed.push(`${file.name}: ${problemText(error)}`);
       }
     }
-    if (urls.length) onUploaded(urls);
+    if (urls.length) {
+      onUploaded(urls);
+      toast.success(urls.length === 1 ? 'Picture uploaded.' : `${urls.length} pictures uploaded.`);
+    }
+    if (failed.length) toast.error(failed.join(' '));
     setProblem(failed.join(' '));
     setProgress('');
     onUploading(false);

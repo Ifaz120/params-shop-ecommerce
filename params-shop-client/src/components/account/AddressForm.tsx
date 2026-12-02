@@ -3,6 +3,7 @@
 // The parent does the request; a field error from the server is shown under that field.
 import { useState, type FormEvent } from 'react';
 import AddressFields from '@/components/checkout/AddressFields';
+import { useToast } from '@/components/ui/Feedback';
 import { ApiError } from '@/lib/api';
 import { checkAddress, cleanAddress, type AddressErrors } from '@/lib/delivery';
 import type { DeliveryAddress } from '@/types/order';
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function AddressForm({ title, initial, offerDefault, submitLabel, onSubmit, onCancel }: Props) {
+  const toast = useToast();
   const [address, setAddress] = useState(initial);
   const [makeDefault, setMakeDefault] = useState(false);
   const [errors, setErrors] = useState<AddressErrors>({});
@@ -37,6 +39,7 @@ export default function AddressForm({ title, initial, offerDefault, submitLabel,
     setProblem('');
     const firstWrong = Object.keys(found)[0];
     if (firstWrong) {
+      toast.error('Please check the highlighted fields.');
       (form.elements.namedItem(firstWrong) as HTMLElement).focus();
       return;
     }
@@ -48,10 +51,13 @@ export default function AddressForm({ title, initial, offerDefault, submitLabel,
       setSaving(false);
       if (error instanceof ApiError && error.status === 400 && error.errorSources.length) {
         setErrors(Object.fromEntries(error.errorSources.map((s) => [String(s.path), s.message])));
+        toast.error('Please check the highlighted fields.');
       } else {
-        setProblem(error instanceof ApiError && error.status > 0 && error.status < 500
+        const text = error instanceof ApiError && error.status > 0 && error.status < 500
           ? error.message // e.g. "You can save up to 10 addresses"
-          : 'Could not save. Check your connection and try again.');
+          : 'Could not save. Check your connection and try again.';
+        setProblem(text);
+        toast.error(text);
       }
     }
   };
@@ -67,7 +73,7 @@ export default function AddressForm({ title, initial, offerDefault, submitLabel,
           Use as my default address
         </label>
       )}
-      {problem && <p role="alert" className="mt-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
+      {problem && <p className="mt-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">{problem}</p>}
       <div className="mt-5 flex flex-wrap gap-3">
         <button type="submit" disabled={saving} className="press btn btn-primary rounded-full">
           {saving && <span className="loading loading-spinner loading-sm" />}

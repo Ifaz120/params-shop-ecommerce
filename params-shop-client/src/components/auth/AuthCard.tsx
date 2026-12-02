@@ -15,7 +15,7 @@ export default function AuthCard({ title, lead, loggedOut, problem, children }: 
         </p>
       )}
       {problem && (
-        <p role="alert" className="alert alert-error alert-outline mb-4 rounded-2xl text-sm font-medium">
+        <p className="alert alert-error alert-outline mb-4 rounded-2xl text-sm font-medium">
           {problem}
         </p>
       )}

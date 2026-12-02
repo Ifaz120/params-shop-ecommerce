@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { parentChoices } from '@/lib/adminCategories';
 import { ApiError } from '@/lib/api';
+import { useToast } from '@/components/ui/Feedback';
 import { authFetch } from '@/lib/session';
 import type { AdminCategory } from '@/types/category';
 import { field, label, primary, secondary, select, small } from './formStyles';
@@ -23,6 +24,7 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
   const [image, setImage] = useState(category?.image ?? '');
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const toast = useToast();
   const [problem, setProblem] = useState('');
 
   const submit = async (event: React.FormEvent) => {
@@ -44,7 +46,9 @@ export default function CategoryForm({ all, category, parentId = '', onSaved, on
       await onSaved(category ? `${body.name} saved.` : `${body.name} added.`);
     } catch (error) {
       const refused = error instanceof ApiError && error.status > 0 && error.status < 500;
-      setProblem(refused ? (error.errorSources[0]?.message ?? error.message) : 'Cannot reach the server. Please try again.');
+      const text = refused ? (error.errorSources[0]?.message ?? error.message) : 'Cannot reach the server. Please try again.';
+      setProblem(text);
+      toast.error(text);
       setBusy(false);
     }
   };

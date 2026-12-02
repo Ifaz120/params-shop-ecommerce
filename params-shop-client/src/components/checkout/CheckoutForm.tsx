@@ -2,7 +2,8 @@
 // The checkout itself: address, payment method, summary, "Place order".
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { useCart } from '@/components/cart/CartProvider';
 import { ApiError, apiFetch } from '@/lib/api';
 import { checkAddress, cleanAddress, deliveryFee, emptyAddress as empty, fromSaved, type AddressErrors } from '@/lib/delivery';
@@ -17,6 +18,7 @@ import AddressFields from './AddressFields';
 export default function CheckoutForm({ cart, user }: { cart: Cart; user: User }) {
   const router = useRouter();
   const { reload } = useCart();
+  const toast = useToast();
   const [address, setAddress] = useState<DeliveryAddress>({ ...empty, fullName: user.name, phone: user.phone ?? '' });
   const [saved, setSaved] = useState<SavedAddress[]>([]);
   const [chosen, setChosen] = useState(''); // id of the saved address in use, '' = a new one
@@ -28,18 +30,24 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
   const [method, setMethod] = useState<'cod' | 'online'>('cod');
   const [state, setState] = useState<'editing' | 'placing' | 'placed'>('editing');
 
-  const loadSettings = () =>
+  const loadSettings = useCallback(
+    () =>
     apiFetch<StoreSettings>('/settings').then(
       ({ data }) => {
         setSettings(data);
         setSettingsFailed(false);
       },
-      () => setSettingsFailed(true),
-    );
+      () => {
+        setSettingsFailed(true);
+        toast.error('Could not load the delivery charges. Try again.');
+      },
+    ),
+    [toast],
+  );
 
   useEffect(() => {
     void loadSettings(); // fees may have changed: ask each time the page is shown
-  }, []);
+  }, [loadSettings]);
 
   useEffect(() => {
     authFetch<User & { addresses: SavedAddress[] }>('/users/me').then(
@@ -90,6 +98,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
     setProblem('');
     const firstWrong = Object.keys(found)[0];
     if (firstWrong) {
+      toast.error('Please check the highlighted fields.');
       (form.elements.namedItem(firstWrong) as HTMLElement).focus();
       return;
     }
@@ -108,25 +117,32 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
       setState('placed');
       void reload(); // the server emptied the cart
       if (method === 'online') {
+        toast.success(`Order ${order.orderNumber} placed. Opening the payment page…`);
         // The order exists (and is kept for a while). Now go and pay for it. If the payment page can't be
         // opened, the order page has a "Pay now" button, so nothing is lost.
         try {
           window.location.assign(await startPayment(order._id));
         } catch {
+          toast.error('We could not open the payment page. You can pay from your order page.');
           router.replace(`/orders/${order._id}?payment=error`);
         }
         return;
       }
+      toast.success(`Order ${order.orderNumber} placed. Thank you!`);
       router.replace(`/checkout/success?order=${order._id}`);
     } catch (error) {
       setState('editing');
       if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
         // We can't know whether the order was created before the connection failed.
-        setProblem('We could not confirm your order. Check your cart: if it is empty, the order was placed, so please do not order again.');
+        const text = 'We could not confirm your order. Check your cart: if it is empty, the order was placed, so please do not order again.';
+        setProblem(text);
+        toast.error(text, { duration: 12000 });
       } else if (error.status === 400 && error.errorSources.some((s) => String(s.path).startsWith('deliveryAddress.'))) {
         setErrors(Object.fromEntries(error.errorSources.map((s) => [String(s.path).split('.').pop(), s.message])));
+        toast.error('Please check the highlighted fields.');
       } else {
         setProblem(error.message); // stock ran out, cart changed, ...
+        toast.error(error.message);
       }
       void reload();
     }
@@ -221,7 +237,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
         </dl>
 
         {settingsFailed && (
-          <p role="alert" className="mt-3 text-sm font-medium text-error">
+          <p className="mt-3 text-sm font-medium text-error">
             Could not load delivery charges.{' '}
             <button type="button" onClick={() => void loadSettings()} className="link">
               Try again
@@ -229,7 +245,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
           </p>
         )}
         {problem && (
-          <p role="alert" className="mt-3 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
+          <p className="mt-3 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
             {problem}
           </p>
         )}

@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useState } from 'react';
 import { detailsBody, emptyDetails, problemText } from '@/lib/adminProducts';
+import { useToast } from '@/components/ui/Feedback';
 import { authFetch } from '@/lib/session';
 import type { Product } from '@/types/product';
 import AdminHeader from './AdminHeader';
@@ -17,6 +18,7 @@ export default function NewProduct() {
   const [build, setBuild] = useState(emptyBuild);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const toast = useToast();
   const [problem, setProblem] = useState('');
 
   // Next.js keeps a left page alive. A typed draft is worth keeping; an old error is not.
@@ -33,9 +35,11 @@ export default function NewProduct() {
       });
       setDetails(emptyDetails);
       setBuild(emptyBuild);
+      toast.success(`${data.name} was created. Add pictures and check the stock next.`);
       router.push(`/admin/products/${data._id}`);
     } catch (error) {
       setProblem(problemText(error));
+      toast.error(problemText(error));
     } finally {
       setBusy(false);
     }

@@ -11,6 +11,7 @@ import { formatDate, paymentLabel } from '@/lib/orders';
 import { authFetch } from '@/lib/session';
 import type { AdminOrder } from '@/types/order';
 import { ShipmentForm, StatusActions } from './AdminOrderActions';
+import Toast, { type Message } from './Toast';
 import AdminHeader from './AdminHeader';
 import AdminPayment from './AdminPayment';
 import AdminStatusBadge, { STATUS_DOT } from './AdminStatusBadge';
@@ -24,7 +25,7 @@ const heading = 'mb-3 font-display text-lg font-bold tracking-tight';
 export default function AdminOrderDetails({ orderId }: { orderId: string }) {
   const path = /^[0-9a-f]{24}$/i.test(orderId) ? `/orders/${orderId}` : null;
   const { value, reload, replace } = useMyData<AdminOrder>(path);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
+  const [message, setMessage] = useState<Message>(null);
   useLayoutEffect(() => () => setMessage(null), []);
 
   if (value === null) return <div className="skeleton h-96 rounded-3xl" role="status" aria-label="Loading order" />;
@@ -62,12 +63,7 @@ export default function AdminOrderDetails({ orderId }: { orderId: string }) {
         <Link href={`/admin/orders/${order._id}/print`} className={secondary}>Print</Link>
       </AdminHeader>
       <OrderProgress status={order.status} />
-      {message && (
-        <p role={message.isError ? 'alert' : 'status'}
-          className={`mb-4 rounded-2xl border px-4 py-3 text-sm font-medium ${message.isError ? 'border-error text-error' : 'border-success'}`}>
-          {message.text}
-        </p>
-      )}
+      <Toast message={message} onClose={() => setMessage(null)} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem] xl:gap-6">
         <div className="space-y-4">

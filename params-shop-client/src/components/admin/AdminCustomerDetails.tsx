@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useLayoutEffect, useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
+import { useConfirm, useToast } from '@/components/ui/Feedback';
 import { useMyData } from '@/components/orders/useMyData';
 import { problemText } from '@/lib/adminProducts';
 import { formatPrice } from '@/lib/format';
@@ -19,12 +20,12 @@ import Pill from './Pill';
 export default function AdminCustomerDetails({ userId }: { userId: string }) {
   const path = /^[0-9a-f]{24}$/i.test(userId) ? `/users/${userId}` : null;
   const { value, reload, replace } = useMyData<AdminUserDetails>(path);
-  const [asking, setAsking] = useState(false);
+  const toast = useToast();
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   useLayoutEffect(
     () => () => {
-      setAsking(false);
       setProblem('');
     },
     [],
@@ -54,12 +55,23 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
     try {
       await authFetch(`/users/${user._id}`, { method: 'PATCH', body: { isBlocked } });
       replace({ ...user, isBlocked });
-      setAsking(false);
+      toast.success(isBlocked ? `${user.name} is blocked.` : `${user.name} can sign in again.`);
     } catch (error) {
       setProblem(problemText(error));
+      toast.error(problemText(error));
     } finally {
       setBusy(false);
     }
+  };
+
+  const askBlock = async () => {
+    const ok = await confirm({
+      title: `Block ${user.name}?`,
+      text: 'They will not be able to sign in, use a cart or order. Orders already placed stay as they are. You can unblock them any time.',
+      confirmLabel: 'Block',
+      danger: true,
+    });
+    if (ok) await setBlocked(true);
   };
 
   return (
@@ -164,22 +176,14 @@ export default function AdminCustomerDetails({ userId }: { userId: string }) {
                 <button type="button" disabled={busy} onClick={() => setBlocked(false)} className={small}>
                   Unblock
                 </button>
-              ) : !asking ? (
-                <button type="button" onClick={() => setAsking(true)} className={`${small} text-error`}>
+              ) : (
+                <button type="button" disabled={busy} onClick={() => void askBlock()} className={`${small} text-error`}>
+                  {busy && <span className="loading loading-spinner loading-sm" />}
                   Block
                 </button>
-              ) : (
-                <div className="flex flex-wrap gap-2">
-                  <button type="button" disabled={busy} onClick={() => setBlocked(true)} className="press btn btn-sm btn-error h-10 rounded-full">
-                    Yes, block
-                  </button>
-                  <button type="button" disabled={busy} onClick={() => setAsking(false)} className={small}>
-                    Cancel
-                  </button>
-                </div>
               )}
               {problem && (
-                <p role="alert" className="mt-3 text-sm font-medium text-error">
+                <p className="mt-3 text-sm font-medium text-error">
                   {problem}
                 </p>
               )}

@@ -3,6 +3,7 @@
 // came back from the payment page (?payment=...). The words depend on the ORDER's real payment status,
 // never only on the address, so typing ?payment=paid by hand proves nothing.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { ApiError } from '@/lib/api';
 import { ONLINE_PAYMENT_MINUTES, isAwaitingPayment } from '@/lib/orders';
 import { paymentErrorMessage, startPayment, type PaymentResult } from '@/lib/payments';
@@ -13,6 +14,7 @@ const RECHECK_EVERY_MS = 5000;
 const RECHECK_TIMES = 12; // about a minute
 
 export default function PayOnline({ order, result, reload }: { order: Order; result: PaymentResult | null; reload: () => void }) {
+  const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const awaiting = isAwaitingPayment(order);
@@ -26,6 +28,19 @@ export default function PayOnline({ order, result, reload }: { order: Order; res
     },
     [],
   );
+
+  // Tell the customer, once, how the payment went (the words follow the order's REAL state, see above).
+  const told = useRef<string | null>(null);
+  useEffect(() => {
+    if (!result || order.paymentMethod !== 'online' || told.current === `${order._id}:${result}`) return;
+    if (result === 'paid' && order.paymentStatus === 'paid') toast.success('Payment received. Thank you!');
+    else if (result === 'failed' && awaiting) toast.error('Your payment did not go through. You can try again.');
+    else if (result === 'cancelled' && awaiting) toast.info('You cancelled the payment. Your order is still waiting for it.');
+    else if (result === 'error' && awaiting) toast.error('We could not open the payment page. Please try again.');
+    else if (result === 'pending' && awaiting) toast.info('Confirming your payment…');
+    else return;
+    told.current = `${order._id}:${result}`;
+  }, [result, order._id, order.paymentMethod, order.paymentStatus, awaiting, toast]);
 
   // The gateway told us "paid" but we couldn't check yet: its own call usually lands within seconds. Look again.
   const tries = useRef(0);
@@ -76,10 +91,13 @@ export default function PayOnline({ order, result, reload }: { order: Order; res
     setBusy(true);
     setProblem('');
     try {
-      window.location.assign(await startPayment(order._id)); // leaves the site: no need to stop the spinner
+      const url = await startPayment(order._id);
+      toast.info('Opening the payment page…');
+      window.location.assign(url); // leaves the site: no need to stop the spinner
     } catch (error) {
       setBusy(false);
       setProblem(paymentErrorMessage(error));
+      toast.error(paymentErrorMessage(error));
       if (error instanceof ApiError && error.status === 400) reload(); // e.g. the time ran out and the order was cancelled
     }
   };
@@ -116,7 +134,7 @@ export default function PayOnline({ order, result, reload }: { order: Order; res
         </button>
       )}
       {problem && (
-        <p role="alert" className="mt-3 text-sm font-medium text-error">
+        <p className="mt-3 text-sm font-medium text-error">
           {problem}
         </p>
       )}

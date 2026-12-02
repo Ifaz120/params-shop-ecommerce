@@ -6,6 +6,7 @@ import { Bricolage_Grotesque, Geist, Geist_Mono } from 'next/font/google';
 import { siteConfig } from '@/config/site';
 import { getStore } from '@/lib/store';
 import AuthProvider from '@/components/auth/AuthProvider';
+import FeedbackProvider from '@/components/ui/Feedback';
 import CartProvider from '@/components/cart/CartProvider';
 import Navbar from '@/components/layout/Navbar';
 import Footer from '@/components/layout/Footer';
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-base-100 text-base-content">
+        <FeedbackProvider>
         <AuthProvider>
           <CartProvider>
             <Navbar />
@@ -66,6 +68,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             </Suspense>
           </CartProvider>
         </AuthProvider>
+        </FeedbackProvider>
       </body>
     </html>
   );

@@ -1,12 +1,14 @@
 'use client';
 // Admins log in with email and password at /admin/login. Customers never see this.
 import { useId, useLayoutEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import AuthCard from './AuthCard';
 import { signInProblem, useAuthPage } from './useAuthPage';
 
 export default function AdminLoginForm() {
   const { status, logIn, loggedOut } = useAuthPage('/admin');
   const form = useRef<HTMLFormElement>(null);
+  const toast = useToast();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -27,15 +29,20 @@ export default function AdminLoginForm() {
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email')).trim();
     const password = String(data.get('password'));
-    if (!email || !password) return setProblem('Enter your email and password');
+    if (!email || !password) {
+      toast.error('Enter your email and password.');
+      return setProblem('Enter your email and password');
+    }
 
     setProblem('');
     setBusy(true);
     try {
-      await logIn(email, password); // useAuthPage redirects; the button stays busy until then
+      const user = await logIn(email, password); // useAuthPage redirects; the button stays busy until then
+      toast.success(`Welcome back, ${user.name.split(' ')[0]}!`);
     } catch (error) {
       setBusy(false);
       setProblem(signInProblem(error));
+      toast.error(signInProblem(error));
     }
   };
 

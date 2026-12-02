@@ -2,6 +2,7 @@
 // The Payment card on /admin/orders/<id> for online orders: what was paid, and the refund (start it, follow it).
 // A refund is the admin's decision: it only appears once the order is cancelled or returned.
 import { useLayoutEffect, useState } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import { useMyData } from '@/components/orders/useMyData';
 import { ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
@@ -18,6 +19,7 @@ type Props = { order: AdminOrder; onDone: (message: { text: string; isError: boo
 
 export default function AdminPayment({ order, onDone }: Props) {
   const { value, reload } = useMyData<AdminPayment[]>(`/payments/orders/${order._id}`);
+  const toast = useToast();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,7 +61,9 @@ export default function AdminPayment({ order, onDone }: Props) {
       reload();
     } catch (error) {
       const refused = error instanceof ApiError && error.status > 0;
-      setProblem(refused ? error.message : 'Cannot reach the server. Check the payment before trying again.');
+      const text = refused ? error.message : 'Cannot reach the server. Check the payment before trying again.';
+      setProblem(text);
+      toast.error(text);
       reload();
     } finally {
       setBusy(false);
@@ -159,7 +163,7 @@ export default function AdminPayment({ order, onDone }: Props) {
           )}
         </div>
       )}
-      {problem && <p role="alert" className="mt-3 text-sm font-medium text-error">{problem}</p>}
+      {problem && <p className="mt-3 text-sm font-medium text-error">{problem}</p>}
     </section>
   );
 }

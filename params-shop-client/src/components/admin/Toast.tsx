@@ -1,16 +1,20 @@
-// The answer to the last action. Floats above the page (and the tab bar), because the button just
-// pressed may be far down.
+'use client';
+// Admin pages keep saying `<Toast message={...} onClose={...} />`; the answer is now shown by the shared
+// notification system (components/ui/Feedback.tsx), so the shop and the admin look and behave the same.
+// The message is handed over once and then cleared, so sending the same text again shows it again.
+import { useEffect } from 'react';
+import { useToast } from '@/components/ui/Feedback';
+
 export type Message = { text: string; isError: boolean } | null;
 
 export default function Toast({ message, onClose }: { message: Message; onClose: () => void }) {
-  if (!message) return null;
-  return (
-    <div role={message.isError ? 'alert' : 'status'}
-      className={`swap-in material fixed inset-x-3 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border py-2 pr-2 pl-4 text-sm font-medium shadow-xl lg:bottom-4 ${message.isError ? 'border-error text-error' : 'border-success'}`}>
-      <span className="min-w-0 flex-1 break-words">{message.text}</span>
-      <button type="button" onClick={onClose} className="press btn btn-ghost btn-sm btn-circle tap" aria-label="Close message">
-        ✕
-      </button>
-    </div>
-  );
+  const toast = useToast();
+  useEffect(() => {
+    if (!message) return;
+    if (message.isError) toast.error(message.text);
+    else toast.success(message.text);
+    onClose();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a new message matters, not a new onClose function
+  }, [message, toast]);
+  return null;
 }

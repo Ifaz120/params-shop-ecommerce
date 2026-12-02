@@ -1,6 +1,7 @@
 'use client';
 // Customers sign in with Google only. The first time, this also creates their account.
 import { useCallback, useLayoutEffect, useState } from 'react';
+import { useToast } from '@/components/ui/Feedback';
 import AuthCard from './AuthCard';
 import GoogleButton from './GoogleButton';
 import { signInProblem, useAuthPage } from './useAuthPage';
@@ -12,6 +13,7 @@ const inAppBrowser = () => /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\//i.test(n
 
 export default function CustomerLogin() {
   const { status, signInWithGoogle, loggedOut } = useAuthPage();
+  const toast = useToast();
   const [problem, setProblem] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -29,13 +31,15 @@ export default function CustomerLogin() {
       setProblem('');
       setBusy(true);
       try {
-        await signInWithGoogle(credential);
+        const user = await signInWithGoogle(credential);
+        toast.success(`Welcome, ${user.name.split(' ')[0]}!`);
       } catch (error) {
         setBusy(false);
         setProblem(signInProblem(error));
+        toast.error(signInProblem(error));
       }
     },
-    [signInWithGoogle],
+    [signInWithGoogle, toast],
   );
 
   return (
