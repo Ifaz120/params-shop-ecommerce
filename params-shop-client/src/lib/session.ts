@@ -80,3 +80,15 @@ export const logOut = async () => {
   refreshing = null;
   accessToken = null;
 };
+
+// Admins only. The server answers with a NEW access token and cookie (every older token stops working),
+// so we keep the new one: otherwise this browser would be logged out by its own password change.
+export const changePassword = async (oldPassword: string, newPassword: string) => {
+  const { data } = await authFetch<{ accessToken: string }>('/auth/change-password', {
+    method: 'PATCH',
+    body: { oldPassword, newPassword },
+  });
+  generation += 1;
+  refreshing = null;
+  accessToken = data.accessToken;
+};

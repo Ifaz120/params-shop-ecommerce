@@ -295,6 +295,17 @@ describe('PATCH /auth/change-password', () => {
       .expect(401);
   });
 
+  it('refuses a weak or unchanged new password and keeps the old one working', async () => {
+    const { user, password, accessToken } = await createAdmin();
+    const change = (newPassword) =>
+      api().patch(`${AUTH}/change-password`).set(bearer(accessToken)).send({ oldPassword: password, newPassword });
+
+    await change('short1').expect(400); // under 10 characters
+    await change('x'.repeat(73)).expect(400); // over bcrypt's 72-byte limit
+    await change(password).expect(400); // same as the old one
+    await api().post(`${AUTH}/login`).send({ email: user.email, password }).expect(200); // nothing changed
+  });
+
   it('changes the password and invalidates tokens issued before the change', async () => {
     const { user, password, accessToken: oldToken, cookie: oldCookie } = await createAdmin();
 

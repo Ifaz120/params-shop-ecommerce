@@ -5,6 +5,7 @@ import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import type { AdminSettings as Settings } from '@/types/settings';
 import AdminHeader from './AdminHeader';
+import ChangePassword from './ChangePassword';
 import { primary } from './formStyles';
 import SettingsForm from './SettingsForm';
 import Toast from './Toast';
@@ -33,6 +34,7 @@ export default function AdminSettings() {
           replace(next);
           setSaved(true);
         }} />
+      <ChangePassword />
       <Toast message={saved ? { text: 'Settings saved.', isError: false } : null} onClose={() => setSaved(false)} />
     </>
   );

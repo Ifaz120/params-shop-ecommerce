@@ -14,10 +14,16 @@ export const loginSchema = z.object({
 });
 
 export const changePasswordSchema = z.object({
-  body: z.object({
-    oldPassword: z.string().min(1),
-    newPassword: z.string().min(6),
-  }),
+  body: z
+    .object({
+      oldPassword: z.string().min(1),
+      // Only admins have a password, so it must be strong. Max 72: bcrypt ignores everything after 72 bytes.
+      newPassword: z.string().min(10, { error: 'New password must be at least 10 characters' }).max(72),
+    })
+    .refine((body) => body.newPassword !== body.oldPassword, {
+      error: 'New password must be different from the old one',
+      path: ['newPassword'],
+    }),
 });
 
 export const refreshTokenSchema = z.object({
