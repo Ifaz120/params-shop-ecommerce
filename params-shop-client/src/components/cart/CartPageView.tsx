@@ -3,6 +3,7 @@
 // browser holds the access token.
 import Link from 'next/link';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import Reveal from '@/components/ui/Reveal';
 import { useToast } from '@/components/ui/Feedback';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { ApiError } from '@/lib/api';
@@ -95,7 +96,7 @@ export default function CartPageView() {
 
   return (
     <>
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Your cart</h1>
+      <Reveal as="h1" from="left" className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Your cart</Reveal>
 
       {failed && (
         <p className="mb-4 rounded-2xl border border-error px-4 py-3 text-sm font-medium text-error">
@@ -104,6 +105,7 @@ export default function CartPageView() {
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-10">
+        <Reveal from="left" delay={100}>
         <ul className="space-y-3">
           {items.map((line) => (
             <CartLineItem key={line.variantId} line={line} disabled={saving}
@@ -111,8 +113,9 @@ export default function CartPageView() {
               onRemove={() => void remove(line)} />
           ))}
         </ul>
+        </Reveal>
 
-        <section aria-label="Order summary" className="rounded-3xl bg-base-200 p-5 lg:sticky lg:top-20">
+        <Reveal as="section" from="right" delay={160} aria-label="Order summary" className="rounded-3xl bg-base-200 p-5 lg:sticky lg:top-20">
           <div className="flex items-baseline justify-between gap-4">
             <h2 className="font-bold">
               Subtotal <span className="font-normal text-base-content/70">({summary.totalQuantity} {summary.totalQuantity === 1 ? 'item' : 'items'})</span>
@@ -140,7 +143,7 @@ export default function CartPageView() {
               Continue shopping
             </Link>
           </p>
-        </section>
+        </Reveal>
       </div>
     </>
   );

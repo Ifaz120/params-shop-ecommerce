@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { cache, type ReactNode } from 'react';
+import Reveal from '@/components/ui/Reveal';
 import ProductCard from '@/components/product/ProductCard';
 import { apiFetch, buildQueryString } from '@/lib/api';
 import { toPreview } from '@/lib/catalog';
@@ -85,10 +86,10 @@ export default async function ProductResults({ filters }: { filters: Filters }) 
   return (
     <>
       <ul className={gridClass}>
-        {products.map((product) => (
-          <li key={product._id} className="min-w-0 break-words">
+        {products.map((product, i) => (
+          <Reveal as="li" key={product._id} delay={(i % 4) * 70} className="min-w-0 break-words">
             <ProductCard product={toPreview(product)} />
-          </li>
+          </Reveal>
         ))}
       </ul>
       <Pagination filters={filters} totalPages={meta?.totalPages ?? 1} />

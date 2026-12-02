@@ -1,6 +1,7 @@
 'use client';
 // /account: your details on the left, your saved delivery addresses on the right (stacked on phones).
 import Link from 'next/link';
+import Reveal from '@/components/ui/Reveal';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { loginHref } from '@/lib/redirect';
@@ -43,10 +44,14 @@ export default function AccountView() {
   const profile = value.data;
   return (
     <>
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">My account</h1>
+      <Reveal as="h1" from="left" className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">My account</Reveal>
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-10">
-        <ProfileForm profile={profile} onSaved={replace} />
-        <AddressBook addresses={profile.addresses} onChange={(addresses) => replace({ ...profile, addresses })} />
+        <Reveal from="left" delay={100}>
+          <ProfileForm profile={profile} onSaved={replace} />
+        </Reveal>
+        <Reveal from="right" delay={160}>
+          <AddressBook addresses={profile.addresses} onChange={(addresses) => replace({ ...profile, addresses })} />
+        </Reveal>
       </div>
     </>
   );

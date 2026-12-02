@@ -1,6 +1,7 @@
 // Category tiles. The category with the most sub-categories gets the big tile.
 import Image from 'next/image';
 import Link from 'next/link';
+import Reveal from '@/components/ui/Reveal';
 import ProductArt from '@/components/product/ProductArt';
 import type { ArtKind } from '@/lib/catalog';
 import type { CategoryTreeNode } from '@/types/category';
@@ -27,9 +28,13 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
         const wide = i === 1 && ordered.length === 4;
         const photo = category.image;
         return (
-          <li
+          <Reveal
+            as="li"
             key={category._id}
-            className={`reveal group relative flex flex-col overflow-hidden rounded-3xl p-4 sm:p-5 ${
+            from={i % 2 === 0 ? 'left' : 'right'}
+            distance="70vw"
+            delay={i * 110}
+            className={`group relative flex flex-col overflow-hidden rounded-3xl p-4 sm:p-5 ${
               big ? 'col-span-2 lg:row-span-2' : wide ? 'col-span-2' : ''
             }`}
             style={{ backgroundColor: style.tint }}
@@ -79,7 +84,7 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
                 <ProductArt art={ART[category.slug] ?? 'bag'} fill={style.fill} />
               </div>
             )}
-          </li>
+          </Reveal>
         );
       })}
     </ul>

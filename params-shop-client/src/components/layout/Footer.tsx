@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Reveal from '@/components/ui/Reveal';
 import { siteConfig } from '@/config/site';
 import { getStore } from '@/lib/store';
 import FooterAccount from './FooterAccount';
@@ -14,7 +15,7 @@ export default async function Footer() {
   const hasContact = store.phone || store.email || store.address;
 
   return (
-    <footer className="mt-12 border-t border-base-300">
+    <Reveal as="footer" className="mt-12 border-t border-base-300">
       <div className="footer mx-auto max-w-7xl px-4 pt-10 pb-8 break-words max-sm:grid-cols-2 sm:footer-horizontal sm:px-10">
         <aside className="min-w-0 max-sm:col-span-2">
           {/* Unlike the header, a long name wraps here instead of being cut off. */}
@@ -61,6 +62,6 @@ export default async function Footer() {
         <Link href="/privacy" className="link link-hover max-sm:py-1.5">Privacy Policy</Link>
         <Link href="/terms" className="link link-hover max-sm:py-1.5">Terms of Service</Link>
       </div>
-    </footer>
+    </Reveal>
   );
 }

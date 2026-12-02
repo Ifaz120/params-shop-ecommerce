@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useCart } from '@/components/cart/CartProvider';
 import { loginHref } from '@/lib/redirect';
+import Reveal from '@/components/ui/Reveal';
 import CheckoutForm from './CheckoutForm';
 import StatusMessage from './StatusMessage';
 
@@ -65,7 +66,7 @@ export default function CheckoutView() {
 
   return (
     <>
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Checkout</h1>
+      <Reveal as="h1" from="left" className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">Checkout</Reveal>
       {/* key: another person signing in gets a blank form */}
       <CheckoutForm key={user._id} cart={cart} user={user} />
     </>

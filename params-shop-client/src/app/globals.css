@@ -81,6 +81,10 @@
 /* No grey flash on tap, no double-tap-zoom wait, and holding a button doesn't select its label.
    Page text stays selectable (addresses, order numbers). */
 @layer base {
+  /* Things waiting off to the side for their entrance must not make the page scroll sideways. */
+  body {
+    overflow-x: clip;
+  }
   html {
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
@@ -149,27 +153,123 @@
   }
 }
 
-/* Scroll reveal, tied to the scroll position with CSS only (no JavaScript). Browsers without
-   scroll-driven animations simply show the content. Skipped for reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .reveal {
-      animation: reveal linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .press,
   .swap-in {
     scale: 1 !important;
   }
 }
-@keyframes reveal {
+/* ---------- Entrance animations (components/ui/Reveal.tsx) ----------
+   An element starts blurred, see-through and a little off to one side; when it scrolls into view the
+   component adds `data-shown` and it settles into place. The hiding only applies when the page has
+   JavaScript (`html.js`, added in layout.tsx), so nothing is ever stuck invisible. Plain `transition`s,
+   so a fast scroller never restarts them. Reduced motion: a short fade, no movement or blur. */
+.js [data-reveal] {
+  opacity: 0;
+  filter: blur(14px);
+  transition:
+    opacity 800ms var(--ease-out-strong),
+    filter 800ms var(--ease-out-strong),
+    translate 1100ms var(--ease-out-strong),
+    scale 1100ms var(--ease-out-strong);
+  transition-delay: var(--rv-delay, 0ms);
+}
+.js [data-reveal='up'] {
+  translate: 0 2.25rem;
+}
+/* left / right: travel in from beyond the edge of the screen. How far = --rv-dist (set by the `distance` prop). */
+.js [data-reveal='left'] {
+  translate: calc(var(--rv-dist, 35vw) * -1) 0;
+}
+.js [data-reveal='right'] {
+  translate: var(--rv-dist, 35vw) 0;
+}
+.js [data-reveal='zoom'] {
+  translate: 0 1.5rem;
+  scale: 0.94;
+}
+/* `none`, not `0 0`: any other value would make this element the anchor of its `position: fixed` children. */
+.js [data-reveal][data-shown] {
+  opacity: 1;
+  filter: none;
+  translate: none;
+  scale: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal],
+  .js [data-reveal][data-reveal] {
+    translate: none;
+    scale: none;
+    filter: none;
+    transition: opacity 400ms ease;
+    transition-delay: 0ms;
+  }
+  .js [data-reveal]:not([data-shown]) {
+    opacity: 0;
+  }
+}
+
+/* `intro`: the same arrival for the top of the home page, but as a CSS animation, so it starts the moment the page is painted
+   instead of after the JavaScript has loaded. `backwards` = hidden during the delay, normal afterwards. */
+@keyframes intro {
   from {
     opacity: 0;
-    translate: 0 2rem;
+    filter: blur(14px);
+    translate: var(--intro-x, 0) var(--intro-y, 0);
+  }
+}
+[data-intro] {
+  animation: intro 1100ms var(--ease-out-strong) var(--rv-delay, 0ms) backwards;
+}
+[data-intro='left'] {
+  --intro-x: calc(var(--rv-dist, 35vw) * -1);
+}
+[data-intro='right'] {
+  --intro-x: var(--rv-dist, 35vw);
+}
+[data-intro='up'] {
+  --intro-y: 2.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-intro] {
+    animation: fade-in 400ms ease backwards;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Slow-moving colour behind the home page hero. Transform only, so it costs almost nothing. */
+@keyframes drift {
+  to {
+    translate: 2rem 1.5rem;
+    scale: 1.08;
+  }
+}
+/* A radial gradient that is fully transparent at its own edge: it can never show a straight cut line (a blurred circle
+   that ran under the navbar or past the screen edge did). Kept inside the hero, so nothing clips it. */
+.glow-primary {
+  background: radial-gradient(closest-side,
+    color-mix(in oklab, var(--color-primary) 36%, transparent),
+    color-mix(in oklab, var(--color-primary) 20%, transparent) 40%,
+    color-mix(in oklab, var(--color-primary) 7%, transparent) 72%,
+    transparent);
+}
+.glow-accent {
+  background: radial-gradient(closest-side,
+    color-mix(in oklab, var(--color-accent) 40%, transparent),
+    color-mix(in oklab, var(--color-accent) 22%, transparent) 40%,
+    color-mix(in oklab, var(--color-accent) 8%, transparent) 72%,
+    transparent);
+}
+.hero-glow {
+  animation: drift 14s ease-in-out infinite alternate;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-glow {
+    animation: none;
   }
 }
 

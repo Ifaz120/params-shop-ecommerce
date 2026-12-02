@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useState, type FormEvent } from 'react';
 import { useToast } from '@/components/ui/Feedback';
+import Reveal from '@/components/ui/Reveal';
 import { useCart } from '@/components/cart/CartProvider';
 import { ApiError, apiFetch } from '@/lib/api';
 import { checkAddress, cleanAddress, deliveryFee, emptyAddress as empty, fromSaved, type AddressErrors } from '@/lib/delivery';
@@ -159,7 +160,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
   return (
     <form method="post" noValidate onSubmit={placeOrder}
       className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
-      <div className="space-y-6">
+      <Reveal from="left" delay={100} className="space-y-6">
         <section className="rounded-3xl bg-base-200 p-5 sm:p-6">
           <h2 className="mb-4 font-display text-xl font-bold">Delivery address</h2>
           {saved.length > 0 && (
@@ -206,9 +207,9 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
             ))}
           </fieldset>
         </section>
-      </div>
+      </Reveal>
 
-      <section aria-label="Order summary" className="rounded-3xl bg-base-200 p-5 break-words lg:sticky lg:top-20">
+      <Reveal as="section" from="right" delay={160} aria-label="Order summary" className="rounded-3xl bg-base-200 p-5 break-words lg:sticky lg:top-20">
         <h2 className="mb-3 font-bold">Your order</h2>
         <ul className="mb-4 space-y-2 border-b border-base-300 pb-4 text-sm">
           {cart.items.map((line) => (
@@ -260,7 +261,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
             Back to cart
           </Link>
         </p>
-      </section>
+      </Reveal>
     </form>
   );
 }

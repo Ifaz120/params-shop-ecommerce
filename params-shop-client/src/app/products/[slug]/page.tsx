@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { connection } from 'next/server';
 import { cache, Suspense } from 'react';
+import Reveal from '@/components/ui/Reveal';
 import ProductView from '@/components/product/ProductView';
 import { RetryButton } from '@/components/shop/FilterControls';
 import { ApiError, apiFetch } from '@/lib/api';
@@ -54,7 +55,7 @@ async function Details({ params, searchParams }: PageProps<'/products/[slug]'>) 
 
   return (
     <>
-      <nav aria-label="Breadcrumb" className="breadcrumbs mb-4 max-w-full text-sm text-base-content/70">
+      <Reveal as="nav" aria-label="Breadcrumb" className="breadcrumbs mb-4 max-w-full text-sm text-base-content/70">
         <ul>
           <li>
             <Link href="/products" className="tap">Shop</Link>
@@ -63,7 +64,7 @@ async function Details({ params, searchParams }: PageProps<'/products/[slug]'>) 
             <Link href={`/products?category=${product.category.slug}`} className="tap">{product.category.name}</Link>
           </li>
         </ul>
-      </nav>
+      </Reveal>
       <ProductView key={product._id} product={product}
         wantedVariant={typeof variant === 'string' ? variant : undefined} />
     </>

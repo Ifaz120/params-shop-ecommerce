@@ -9,6 +9,7 @@ import { formatDate, isAwaitingPayment } from '@/lib/orders';
 import { loginHref } from '@/lib/redirect';
 import type { Order } from '@/types/order';
 import StatusBadge from './StatusBadge';
+import Reveal from '@/components/ui/Reveal';
 import { useMyData } from './useMyData';
 
 const button = 'press btn btn-primary rounded-full';
@@ -59,12 +60,12 @@ export default function MyOrders() {
   const totalPages = meta?.totalPages ?? 1;
   return (
     <>
-      <h1 className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">My orders</h1>
+      <Reveal as="h1" from="left" className="mb-6 font-display text-3xl font-bold tracking-tight sm:text-4xl">My orders</Reveal>
       <ul className="space-y-3">
-        {orders.map((order) => {
+        {orders.map((order, index) => {
           const count = order.items.reduce((n, item) => n + item.quantity, 0);
           return (
-            <li key={order._id}>
+            <Reveal as="li" key={order._id} delay={Math.min(index, 6) * 60}>
               <Link href={`/orders/${order._id}`}
                 className="press flex flex-wrap items-center gap-x-4 gap-y-2 rounded-3xl bg-base-200 p-4 break-words hover:bg-base-300/40 sm:p-5">
                 <div className="min-w-0 flex-1">
@@ -80,7 +81,7 @@ export default function MyOrders() {
                   <p className="font-semibold tabular-nums">{formatPrice(order.totalPrice)}</p>
                 </div>
               </Link>
-            </li>
+            </Reveal>
           );
         })}
       </ul>

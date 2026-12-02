@@ -8,6 +8,7 @@ import { formatPrice } from '@/lib/format';
 import { loginHref } from '@/lib/redirect';
 import { authFetch } from '@/lib/session';
 import type { Order } from '@/types/order';
+import Reveal from '@/components/ui/Reveal';
 import StatusMessage from './StatusMessage';
 
 const button = 'press btn btn-primary rounded-full';
@@ -64,7 +65,7 @@ export default function OrderPlaced({ orderId }: { orderId: string }) {
 
   const a = order.deliveryAddress;
   return (
-    <div className="mx-auto max-w-xl rounded-3xl bg-base-200 p-6 break-words sm:p-8">
+    <Reveal from="zoom" className="mx-auto max-w-xl rounded-3xl bg-base-200 p-6 break-words sm:p-8">
       <h1 className="font-display text-3xl font-bold tracking-tight">Thank you for your order</h1>
       <p className="mt-2">
         Order number <b className="font-mono">{order.orderNumber}</b>
@@ -115,6 +116,6 @@ export default function OrderPlaced({ orderId }: { orderId: string }) {
           Continue shopping
         </Link>
       </p>
-    </div>
+    </Reveal>
   );
 }

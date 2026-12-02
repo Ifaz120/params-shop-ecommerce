@@ -41,7 +41,7 @@ export const viewport: Viewport = {
 // Runs in the browser BEFORE the page is painted: picks the saved theme (or the OS preference)
 // and puts it on <html data-theme>. It also adds <meta name="theme-color"> (the colour of the phone's
 // browser bar), which ThemeToggle keeps up to date. Doing this in React would flash the wrong theme first.
-const themeScript = `(function(){try{var t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;var m=document.createElement('meta');m.name='theme-color';m.content=${JSON.stringify(THEME_COLORS)}[t];document.head.appendChild(m)})()`;
+const themeScript = `(function(){try{var t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t;document.documentElement.classList.add('js');var m=document.createElement('meta');m.name='theme-color';m.content=${JSON.stringify(THEME_COLORS)}[t];document.head.appendChild(m)})()`;
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
@@ -59,7 +59,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         <AuthProvider>
           <CartProvider>
             <Navbar />
-            <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 print:max-w-none print:p-0">{children}</main>
+            <main className="mx-auto w-full max-w-7xl flex-1 overflow-x-clip px-4 py-8 print:max-w-none print:p-0">{children}</main>
             {/* <Suspense>: on pages like /products/[slug] the path is only known at request time. */}
             <Suspense fallback={<Footer />}>
               <HideOnAdmin>

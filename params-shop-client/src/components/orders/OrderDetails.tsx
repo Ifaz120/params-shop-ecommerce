@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useLayoutEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Feedback';
+import Reveal from '@/components/ui/Reveal';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
@@ -80,7 +81,7 @@ export default function OrderDetails({ orderId, payment = null }: { orderId: str
       <PayOnline order={order} result={payment} reload={reload} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
-        <div className="space-y-6">
+        <Reveal from="left" className="space-y-6">
           <section className={card}>
             <h2 className="mb-4 font-display text-xl font-bold">Progress</h2>
             <Progress order={order} />
@@ -125,9 +126,9 @@ export default function OrderDetails({ orderId, payment = null }: { orderId: str
               )}
             </p>
           </section>
-        </div>
+        </Reveal>
 
-        <div className="space-y-6">
+        <Reveal from="right" delay={120} className="space-y-6">
           <section aria-label="Order summary" className={card}>
             <h2 className="mb-3 font-bold">Items</h2>
             <ul className="mb-4 space-y-2 border-b border-base-300 pb-4 text-sm">
@@ -167,7 +168,7 @@ export default function OrderDetails({ orderId, payment = null }: { orderId: str
                 reload(); // e.g. the shop confirmed it meanwhile: show the new status
               }} />
           )}
-        </div>
+        </Reveal>
       </div>
     </>
   );

@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
+import Reveal from '@/components/ui/Reveal';
 import { SearchForm, SortSelect } from '@/components/shop/FilterControls';
 import FilterSheet from '@/components/shop/FilterSheet';
 import ProductFilters, { ActiveFilters, activeFilters, clearFiltersHref } from '@/components/shop/ProductFilters';
@@ -51,9 +52,9 @@ async function Listing({ searchParams }: Pick<PageProps<'/products'>, 'searchPar
 
   return (
     <>
-      <h1 className="font-display text-3xl font-bold tracking-tight break-words sm:text-4xl">
+      <Reveal as="h1" from="left" className="font-display text-3xl font-bold tracking-tight break-words sm:text-4xl">
         {categoryName ?? 'All products'}
-      </h1>
+      </Reveal>
       <p className="mt-1 min-h-6 text-base-content/70" role="status">
         <Suspense key={key} fallback={null}>
           <ProductCount filters={filters} />
@@ -61,13 +62,13 @@ async function Listing({ searchParams }: Pick<PageProps<'/products'>, 'searchPar
       </p>
 
       <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-start gap-10 min-[56rem]:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside aria-label="Filters"
+        <Reveal as="aside" from="left" delay={100} aria-label="Filters"
           className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain p-1 max-[56rem]:hidden">
           {panel}
-        </aside>
+        </Reveal>
 
         <section aria-label="Products">
-          <div className="mb-4 grid grid-cols-2 gap-3 min-[56rem]:grid-cols-[minmax(0,1fr)_15rem]">
+          <Reveal className="mb-4 grid grid-cols-2 gap-3 min-[56rem]:grid-cols-[minmax(0,1fr)_15rem]">
             <div className="col-span-2 min-[56rem]:col-span-1">
               <SearchForm filters={filters} />
             </div>
@@ -85,7 +86,7 @@ async function Listing({ searchParams }: Pick<PageProps<'/products'>, 'searchPar
               </FilterSheet>
             </div>
             <SortSelect filters={filters} />
-          </div>
+          </Reveal>
 
           <ActiveFilters filters={filters} categoryName={categoryName} />
 

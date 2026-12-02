@@ -2,6 +2,7 @@
 // the page shell is sent first, and each of these streams in when its data arrives.
 import { connection } from 'next/server';
 import Link from 'next/link';
+import Reveal from '@/components/ui/Reveal';
 import ProductCard from '@/components/product/ProductCard';
 import { apiFetch } from '@/lib/api';
 import { toPreview } from '@/lib/catalog';
@@ -51,17 +52,19 @@ export async function FeaturedProducts() {
   }
   return (
     // Phones and tablets: swipe sideways, edge to edge (-mx-4 cancels the page gutter). Wide screens: a grid.
-    <div className="reveal">
+    <div>
       <div className="-mx-4 grid scroll-px-4 snap-x snap-mandatory auto-cols-[62%] grid-flow-col gap-4 overflow-x-auto px-4 py-1 pointer-coarse:[scrollbar-width:none] sm:auto-cols-[31%] lg:mx-0 lg:grid-flow-row lg:grid-cols-5 lg:overflow-visible lg:px-1">
-        {products.map((product) => (
-          <ProductCard key={product._id} product={toPreview(product)} />
+        {products.map((product, i) => (
+          <Reveal key={product._id} from={i % 2 === 0 ? 'left' : 'right'} distance="60vw" delay={(i % 5) * 90} className="min-w-0 snap-start max-lg:[--rv-delay:0ms]!">
+            <ProductCard product={toPreview(product)} />
+          </Reveal>
         ))}
       </div>
-      <p className="mt-6 text-center">
+      <Reveal as="p" className="mt-6 text-center">
         <Link href="/products" className="press btn btn-outline btn-primary rounded-full max-sm:w-full">
           See all products
         </Link>
-      </p>
+      </Reveal>
     </div>
   );
 }

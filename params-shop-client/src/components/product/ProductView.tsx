@@ -4,6 +4,7 @@
 import { useRouter } from 'next/navigation';
 import { useLayoutEffect, useState } from 'react';
 import { useToast } from '@/components/ui/Feedback';
+import Reveal from '@/components/ui/Reveal';
 import { useAuth } from '@/components/auth/AuthProvider';
 import { useCart } from '@/components/cart/CartProvider';
 import { ApiError } from '@/lib/api';
@@ -74,7 +75,7 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-8 md:grid-cols-2 lg:gap-12">
-      <div className="mx-auto w-full max-w-xl">
+      <Reveal from="left" className="mx-auto w-full max-w-xl">
         <div className="relative aspect-square overflow-hidden rounded-3xl bg-base-200 p-8">
           <ProductArt art={preview.art} fill={fill} image={product.images[photo] ?? null} alt={product.name}
             sizes="(min-width: 768px) 50vw, 100vw" eager />
@@ -90,9 +91,9 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
             ))}
           </div>
         )}
-      </div>
+      </Reveal>
 
-      <div className="break-words">
+      <Reveal from="right" delay={120} className="break-words">
         {product.brand && <p className="text-base-content/70">{product.brand}</p>}
         <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
         <p className="mt-3 text-2xl font-semibold tabular-nums">
@@ -159,7 +160,7 @@ export default function ProductView({ product, wantedVariant }: { product: Produ
         <p className="mt-6 text-sm text-base-content/70">Cash on delivery, inside and outside Dhaka.</p>
         <h2 className="mt-6 mb-2 border-t border-base-300 pt-6 font-display text-lg font-bold">Description</h2>
         <p className="whitespace-pre-line text-base-content/80">{product.description}</p>
-      </div>
+      </Reveal>
     </div>
   );
 }
