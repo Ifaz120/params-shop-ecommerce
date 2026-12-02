@@ -4,7 +4,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { formatPrice } from '@/lib/format';
-import { formatDate } from '@/lib/orders';
+import Pill from '@/components/admin/Pill';
+import { formatDate, isAwaitingPayment } from '@/lib/orders';
 import { loginHref } from '@/lib/redirect';
 import type { Order } from '@/types/order';
 import StatusBadge from './StatusBadge';
@@ -75,6 +76,7 @@ export default function MyOrders() {
                 </div>
                 <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:flex-col sm:items-end">
                   <StatusBadge status={order.status} />
+                  {isAwaitingPayment(order) && <Pill tone="warn">Awaiting payment</Pill>}
                   <p className="font-semibold tabular-nums">{formatPrice(order.totalPrice)}</p>
                 </div>
               </Link>

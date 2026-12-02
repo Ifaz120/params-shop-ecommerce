@@ -1,5 +1,5 @@
 // How orders are shown to customers. Plain values and functions, no React.
-import type { OrderStatus } from '../types/order';
+import type { Order, OrderStatus } from '../types/order';
 
 export const STATUS_LABEL: Record<OrderStatus, string> = {
   pending: 'Waiting for confirmation',
@@ -37,3 +37,19 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Dhaka',
 });
 export const formatDate = (iso: string) => dateFormat.format(new Date(iso));
+
+// How long an unpaid online order is kept before the server cancels it. Keep in step with
+// ONLINE_PAYMENT_TIMEOUT_MINUTES in the server's order.constant.js.
+export const ONLINE_PAYMENT_MINUTES = 30;
+
+// An online order that still needs the customer's payment (the shop can't confirm it yet).
+export const isAwaitingPayment = (order: Pick<Order, 'paymentMethod' | 'paymentStatus' | 'status'>) =>
+  order.paymentMethod === 'online' && order.paymentStatus === 'unpaid' && order.status === 'pending';
+
+// "Cash on Delivery · Not paid yet", "Online payment · Paid"...
+export const paymentLabel = (order: Pick<Order, 'paymentMethod' | 'paymentStatus' | 'status'>) => {
+  if (order.paymentMethod === 'cod') return `Cash on Delivery · ${order.paymentStatus === 'paid' ? 'Paid' : 'Not paid yet'}`;
+  if (order.paymentStatus === 'paid') return 'Online payment · Paid';
+  if (order.paymentStatus === 'refunded') return 'Online payment · Refunded';
+  return `Online payment · ${order.status === 'cancelled' ? 'Not paid' : 'Waiting for payment'}`;
+};

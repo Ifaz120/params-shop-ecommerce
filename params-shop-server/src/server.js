@@ -2,6 +2,7 @@
 import app from './app.js';
 import config from './config/index.js';
 import { connectDB } from './config/db.js';
+import { startOrderExpiryJob } from './modules/order/order.jobs.js';
 
 let server;
 
@@ -11,6 +12,7 @@ const main = async () => {
     server = app.listen(config.port, () => {
       console.log(`🚀 Server running on http://localhost:${config.port}`);
     });
+    startOrderExpiryJob();
   } catch (error) {
     console.error('❌ Failed to start server:', error);
     process.exit(1);

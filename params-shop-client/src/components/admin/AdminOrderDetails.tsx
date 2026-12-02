@@ -7,11 +7,12 @@ import { useMyData } from '@/components/orders/useMyData';
 import Image from 'next/image';
 import { ADMIN_STATUS_LABEL } from '@/lib/adminOrders';
 import { formatPrice } from '@/lib/format';
-import { formatDate } from '@/lib/orders';
+import { formatDate, paymentLabel } from '@/lib/orders';
 import { authFetch } from '@/lib/session';
 import type { AdminOrder } from '@/types/order';
 import { ShipmentForm, StatusActions } from './AdminOrderActions';
 import AdminHeader from './AdminHeader';
+import AdminPayment from './AdminPayment';
 import AdminStatusBadge, { STATUS_DOT } from './AdminStatusBadge';
 import { secondary } from './formStyles';
 import { PhoneIcon } from './icons';
@@ -95,6 +96,9 @@ export default function AdminOrderDetails({ orderId }: { orderId: string }) {
         <div className="space-y-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {/* key: a new status (or another order) starts with empty forms. */}
           <StatusActions key={`${order._id}:${order.status}`} order={order} onDone={onDone} />
+          {order.paymentMethod === 'online' && (
+            <AdminPayment key={`${order._id}:${order.status}:${order.paymentStatus}`} order={order} onDone={onDone} />
+          )}
           <ShipmentForm key={`${order._id}:${order.status}:${order.shipment.courier}:${order.shipment.trackingNumber}`}
             order={order} onDone={onDone} />
         </div>
@@ -135,8 +139,7 @@ export default function AdminOrderDetails({ orderId }: { orderId: string }) {
               </div>
             </dl>
             <p className="mt-2 text-sm text-base-content/60">
-              {order.paymentMethod === 'cod' ? 'Cash on Delivery' : 'Online payment'} ·{' '}
-              {order.paymentStatus === 'paid' ? 'Paid' : 'Not paid yet'}
+              {paymentLabel(order)}
             </p>
           </section>
 

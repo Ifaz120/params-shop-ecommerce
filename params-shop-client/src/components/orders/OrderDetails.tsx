@@ -5,17 +5,19 @@ import { useLayoutEffect, useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import { ApiError } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
-import { canCancel, formatDate, ORDER_STEPS, STATUS_LABEL } from '@/lib/orders';
+import { canCancel, formatDate, ORDER_STEPS, paymentLabel, STATUS_LABEL } from '@/lib/orders';
+import type { PaymentResult } from '@/lib/payments';
 import { loginHref } from '@/lib/redirect';
 import { authFetch } from '@/lib/session';
 import type { Order } from '@/types/order';
+import PayOnline from './PayOnline';
 import StatusBadge from './StatusBadge';
 import { useMyData } from './useMyData';
 
 const button = 'press btn btn-primary rounded-full';
 const card = 'rounded-3xl bg-base-200 p-5 break-words sm:p-6';
 
-export default function OrderDetails({ orderId }: { orderId: string }) {
+export default function OrderDetails({ orderId, payment = null }: { orderId: string; payment?: PaymentResult | null }) {
   const { status, value, reload, replace } = useMyData<Order>(
     /^[0-9a-f]{24}$/i.test(orderId) ? `/orders/${orderId}` : null,
   );
@@ -73,6 +75,8 @@ export default function OrderDetails({ orderId }: { orderId: string }) {
           {notice}
         </p>
       )}
+
+      <PayOnline order={order} result={payment} reload={reload} />
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-10">
         <div className="space-y-6">
@@ -151,7 +155,7 @@ export default function OrderDetails({ orderId }: { orderId: string }) {
               </div>
             </dl>
             <p className="mt-3 text-sm text-base-content/70">
-              Cash on Delivery · {order.paymentStatus === 'paid' ? 'Paid' : 'Not paid yet'}
+              {paymentLabel(order)}
             </p>
           </section>
 

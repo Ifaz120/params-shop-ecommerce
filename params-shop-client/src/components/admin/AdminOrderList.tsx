@@ -9,10 +9,11 @@ import StatusMessage from '@/components/checkout/StatusMessage';
 import { useMyData } from '@/components/orders/useMyData';
 import { ADMIN_STATUS_LABEL, orderListQuery, readOrderFilters, STATUSES } from '@/lib/adminOrders';
 import { formatPrice } from '@/lib/format';
-import { formatDate } from '@/lib/orders';
+import { formatDate, isAwaitingPayment } from '@/lib/orders';
 import type { AdminOrder } from '@/types/order';
 import AdminHeader, { iconButton } from './AdminHeader';
 import AdminStatusBadge from './AdminStatusBadge';
+import Pill from './Pill';
 import ExportButton from './ExportButton';
 import { BulkBar, SelectableRow, SelectToolbar, useSelection } from './BulkSelect';
 import { chip, chipRow, primary, small } from './formStyles';
@@ -35,7 +36,7 @@ export default function AdminOrderList() {
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
   const pending = value && typeof value === 'object'
-    ? value.data.filter((o) => o.status === 'pending').map((o) => o._id) : [];
+    ? value.data.filter((o) => o.status === 'pending' && !isAwaitingPayment(o)).map((o) => o._id) : [];
 
   const confirm = async () => {
     setBusy(true);
@@ -103,7 +104,7 @@ export default function AdminOrderList() {
       ) : (
         <>
           {pending.length > 0 && (
-            <SelectToolbar selection={selection} all={pending} onStart={() => setMessage(null)} hint="Only pending orders can be confirmed." />
+            <SelectToolbar selection={selection} all={pending} onStart={() => setMessage(null)} hint="Only pending orders that are not waiting for an online payment can be confirmed." />
           )}
           <ul className="surface divide-y divide-base-300/70 overflow-hidden">
             {value.data.map((order) => {
@@ -113,7 +114,7 @@ export default function AdminOrderList() {
               return (
                 <li key={order._id}>
                   <SelectableRow selection={selection} id={order._id} href={`${BASE}/${order._id}`}
-                    name={order.orderNumber} disabled={order.status !== 'pending'}
+                    name={order.orderNumber} disabled={order.status !== 'pending' || isAwaitingPayment(order)}
                     className="flex items-center gap-3 p-3 break-words transition-colors hover:bg-base-300/30 active:bg-base-300/50 sm:p-4">
                     {/* The first item's photo; a "+2" says there are more lines. */}
                     <span className="relative size-14 shrink-0 overflow-hidden rounded-2xl bg-base-300/60">
@@ -134,7 +135,11 @@ export default function AdminOrderList() {
                         {count === 1 ? 'item' : 'items'}
                       </span>
                       <span className="mt-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                        <AdminStatusBadge status={order.status} />
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <AdminStatusBadge status={order.status} />
+                          {isAwaitingPayment(order) && <Pill tone="warn">Awaiting payment</Pill>}
+                          {order.paymentMethod === 'online' && order.paymentStatus === 'paid' && <Pill tone="good">Paid online</Pill>}
+                        </span>
                         <span className="text-xs text-base-content/60">{formatDate(order.createdAt)}</span>
                       </span>
                     </span>

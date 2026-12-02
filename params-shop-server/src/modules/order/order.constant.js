@@ -44,3 +44,9 @@ export const STATUS_TIMESTAMP_FIELD = {
 // Order Numbers: "<prefix>-<10000 + n>" -> PS-10001, PS-10002, ...
 export const ORDER_NUMBER_COUNTER = 'order';
 export const ORDER_NUMBER_START = 10000;
+
+// An online order that is still unpaid after this long is cancelled and its stock goes back on sale
+// (otherwise a customer who walks away from the payment page would hold the items forever).
+export const ONLINE_PAYMENT_TIMEOUT_MINUTES = 30;
+// How often the server looks for such orders (it also looks once at start-up: a sleeping free host wakes up late).
+export const EXPIRY_SWEEP_INTERVAL_MS = 5 * 60 * 1000;

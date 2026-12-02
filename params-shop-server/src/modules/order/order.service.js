@@ -6,6 +6,7 @@ import { nextSequence } from '../../utils/sequence.js';
 import { INSIDE_DHAKA_DISTRICT, SHIPPING_ZONE } from '../../constants/bangladesh.js';
 import { USER_ROLE } from '../user/user.constant.js';
 import { Product } from '../product/product.model.js';
+import { Payment } from '../payment/payment.model.js';
 import { CartServices } from '../cart/cart.service.js';
 import { SettingsServices } from '../settings/settings.service.js';
 import { Order } from './order.model.js';
@@ -14,6 +15,7 @@ import {
   ORDER_NUMBER_COUNTER,
   ORDER_NUMBER_START,
   ORDER_STATUS,
+  ONLINE_PAYMENT_TIMEOUT_MINUTES,
   ORDER_STATUS_TRANSITIONS,
   PAYMENT_METHOD,
   SHIPMENT_EDITABLE_STATUSES,
@@ -196,7 +198,8 @@ const getOrderById = async (user, orderId) => {
 // The update only matches if the status is still what we read. So if a customer and an admin
 // cancel at the same moment, only one update wins, and stock is given back only once.
 // The Status History entry is added in the SAME update, so history and status can never disagree.
-const transitionStatus = async (order, newStatus, { changedBy, note = null, extraSet = {} }) => {
+// `onlyIf` adds more conditions to that match (the expiry sweep uses it to be sure the order is STILL unpaid).
+const transitionStatus = async (order, newStatus, { changedBy, note = null, extraSet = {}, onlyIf = {} }) => {
   const now = new Date();
   const set = { status: newStatus, [STATUS_TIMESTAMP_FIELD[newStatus]]: now, ...extraSet };
 
@@ -207,7 +210,7 @@ const transitionStatus = async (order, newStatus, { changedBy, note = null, extr
   }
 
   const updated = await Order.findOneAndUpdate(
-    { _id: order._id, status: order.status },
+    { _id: order._id, status: order.status, ...onlyIf },
     { $set: set, $push: { statusHistory: { status: newStatus, note, changedBy, at: now } } },
     { returnDocument: 'after', runValidators: true },
   );
@@ -216,7 +219,7 @@ const transitionStatus = async (order, newStatus, { changedBy, note = null, extr
   }
 
   if (STOCK_RELEASING_STATUSES.includes(newStatus)) await releaseStock(order.items);
-  // TODO (Payment module): when a PAID online order is cancelled or returned, start a refund.
+  // A PAID online order that is cancelled or returned is refunded by the admin on purpose (PaymentServices.refundOrder).
   return updated;
 };
 
@@ -230,6 +233,43 @@ const cancelMyOrder = async (userId, orderId, reason) => {
     );
   }
   return toCustomerView(await transitionStatus(order, ORDER_STATUS.cancelled, { changedBy: userId, note: reason }));
+};
+
+// ---------- Unpaid online orders ----------
+
+// Cancels online orders nobody paid for within the time limit, and puts their stock back. Run by a timer
+// (see order.jobs.js). Safe to run any time and several times: each order is cancelled at most once, and
+// only if it is STILL pending and unpaid at that very moment, so a payment landing right now is never cancelled.
+// Returns how many orders were cancelled.
+const expireUnpaidOnlineOrders = async (now = new Date()) => {
+  const cutoff = new Date(now.getTime() - ONLINE_PAYMENT_TIMEOUT_MINUTES * 60 * 1000);
+  const stale = await Order.find({
+    paymentMethod: PAYMENT_METHOD.online,
+    paymentStatus: 'unpaid',
+    status: ORDER_STATUS.pending,
+    createdAt: { $lt: cutoff },
+  });
+
+  let cancelled = 0;
+  for (const order of stale) {
+    try {
+      await transitionStatus(order, ORDER_STATUS.cancelled, {
+        changedBy: null,
+        note: 'Not paid in time',
+        onlyIf: { paymentStatus: 'unpaid' },
+      });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      continue; // someone paid / cancelled it a moment ago: leave it alone
+    }
+    cancelled += 1;
+    // Its open payment attempts can no longer lead anywhere good: close them.
+    await Payment.updateMany(
+      { order: order._id, status: 'pending' },
+      { $set: { status: 'failed', gatewayResponse: { closedBy: 'expired' } } },
+    );
+  }
+  return cancelled;
 };
 
 // ---------- Admin ----------
@@ -329,4 +369,5 @@ export const OrderServices = {
   updateOrderStatus,
   bulkConfirm,
   updateShipment,
+  expireUnpaidOnlineOrders,
 };

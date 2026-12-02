@@ -1,7 +1,7 @@
 // SERVICE = business logic + database work. Knows nothing about req/res.
 // The dashboard has no collection of its own: it only reads orders, products and settings.
 import { Order } from '../order/order.model.js';
-import { ORDER_STATUS, ORDER_STATUSES, STOCK_RELEASING_STATUSES } from '../order/order.constant.js';
+import { ORDER_STATUS, ORDER_STATUSES, PAYMENT_METHOD, STOCK_RELEASING_STATUSES } from '../order/order.constant.js';
 import { Product } from '../product/product.model.js';
 import { SettingsServices } from '../settings/settings.service.js';
 import { Category } from '../category/category.model.js';
@@ -26,8 +26,12 @@ const getToday = async (now) => {
 };
 
 // Pending orders = the admin has to call the customer and confirm them. Oldest first: they've waited longest.
+// An online order nobody has paid yet is NOT in this list: the shop can't confirm it until it is paid.
 const getAwaitingConfirmation = async () => {
-  const filter = { status: ORDER_STATUS.pending };
+  const filter = {
+    status: ORDER_STATUS.pending,
+    $nor: [{ paymentMethod: PAYMENT_METHOD.online, paymentStatus: { $ne: 'paid' } }],
+  };
   const [count, orders] = await Promise.all([
     Order.countDocuments(filter),
     Order.find(filter)

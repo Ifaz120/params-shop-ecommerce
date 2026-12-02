@@ -21,7 +21,7 @@ beforeEach(async () => {
 let n = 0;
 // An order straight in the database (checkout has its own tests). `createdAt` is written after
 // creating, because Mongoose's timestamps would otherwise set it to now.
-const makeOrder = async ({ status = 'pending', totalPrice = 1000, quantity = 1, fullName = 'Rahim Uddin', createdAt } = {}) => {
+const makeOrder = async ({ status = 'pending', totalPrice = 1000, quantity = 1, fullName = 'Rahim Uddin', createdAt, paymentMethod = 'cod', paymentStatus = 'unpaid' } = {}) => {
   const order = await Order.create({
     orderNumber: `PS-${10001 + n++}`,
     user: customer.user._id,
@@ -32,7 +32,8 @@ const makeOrder = async ({ status = 'pending', totalPrice = 1000, quantity = 1, 
     shippingPrice: 0,
     totalPrice,
     currency: 'BDT',
-    paymentMethod: 'cod',
+    paymentMethod,
+    paymentStatus,
     status,
   });
   if (createdAt) await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt } });
@@ -102,6 +103,16 @@ describe('GET /dashboard/overview', () => {
       totalPrice: 1000,
     });
     expect(awaitingConfirmation.orders[0].orderNumber).toMatch(/^PS-/);
+  });
+
+  it('awaiting confirmation: leaves out online orders that are not paid yet, includes paid ones', async () => {
+    await makeOrder({ paymentMethod: 'online', paymentStatus: 'unpaid' }); // can't be confirmed yet
+    await makeOrder({ paymentMethod: 'online', paymentStatus: 'paid', fullName: 'Paid Online' });
+    await makeOrder({ fullName: 'Cash Customer' });
+
+    const { awaitingConfirmation } = await getOverview();
+    expect(awaitingConfirmation.count).toBe(2);
+    expect(awaitingConfirmation.orders.map((o) => o.customerName).sort()).toEqual(['Cash Customer', 'Paid Online']);
   });
 
   it('low stock: active variants at or below the threshold, emptiest first; inactive ones left out', async () => {

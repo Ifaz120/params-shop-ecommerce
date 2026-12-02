@@ -7,6 +7,7 @@ import { useCart } from '@/components/cart/CartProvider';
 import { ApiError, apiFetch } from '@/lib/api';
 import { checkAddress, cleanAddress, deliveryFee, emptyAddress as empty, fromSaved, type AddressErrors } from '@/lib/delivery';
 import { formatPrice } from '@/lib/format';
+import { startPayment } from '@/lib/payments';
 import { authFetch } from '@/lib/session';
 import type { Cart } from '@/types/cart';
 import type { DeliveryAddress, Order, SavedAddress, StoreSettings } from '@/types/order';
@@ -24,6 +25,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [settingsFailed, setSettingsFailed] = useState(false);
   const [problem, setProblem] = useState('');
+  const [method, setMethod] = useState<'cod' | 'online'>('cod');
   const [state, setState] = useState<'editing' | 'placing' | 'placed'>('editing');
 
   const loadSettings = () =>
@@ -97,15 +99,25 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
       // Only the address and payment method are sent. Items and prices come from the server's cart.
       const { data: order } = await authFetch<Order>('/orders', {
         method: 'POST',
-        body: { deliveryAddress: clean, paymentMethod: 'cod' },
+        body: { deliveryAddress: clean, paymentMethod: method },
       });
       if (save && !chosen) {
         // a nice extra: the order is already placed, so a failure here is ignored
         await authFetch('/users/me/addresses', { method: 'POST', body: clean }).catch(() => undefined);
       }
       setState('placed');
-      router.replace(`/checkout/success?order=${order._id}`);
       void reload(); // the server emptied the cart
+      if (method === 'online') {
+        // The order exists (and is kept for a while). Now go and pay for it. If the payment page can't be
+        // opened, the order page has a "Pay now" button, so nothing is lost.
+        try {
+          window.location.assign(await startPayment(order._id));
+        } catch {
+          router.replace(`/orders/${order._id}?payment=failed`);
+        }
+        return;
+      }
+      router.replace(`/checkout/success?order=${order._id}`);
     } catch (error) {
       setState('editing');
       if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) {
@@ -121,7 +133,11 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
   };
 
   if (state === 'placed') {
-    return <p role="status" className="py-12 text-center">Order placed. Loading your confirmation…</p>;
+    return (
+      <p role="status" className="py-12 text-center">
+        {method === 'online' ? 'Order placed. Opening the payment page…' : 'Order placed. Loading your confirmation…'}
+      </p>
+    );
   }
 
   return (
@@ -155,9 +171,24 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
         </section>
 
         <section className="rounded-3xl bg-base-200 p-5 sm:p-6">
-          <h2 className="mb-2 font-display text-xl font-bold">Payment</h2>
-          <p className="font-semibold">Cash on Delivery</p>
-          <p className="text-sm text-base-content/70">Pay the courier when your order arrives.</p>
+          <h2 className="mb-3 font-display text-xl font-bold">Payment</h2>
+          <fieldset className="space-y-2">
+            <legend className="sr-only">Payment method</legend>
+            {([
+              ['cod', 'Cash on Delivery', 'Pay the courier when your order arrives.'],
+              ['online', 'Pay online', 'bKash, Nagad, cards and bank transfer, through SSLCommerz. Your order is kept for 30 minutes while you pay.'],
+            ] as const).map(([value, title, text]) => (
+              <label key={value}
+                className={`tap flex cursor-pointer items-start gap-3 rounded-2xl border p-4 ${method === value ? 'border-primary bg-base-100' : 'border-base-300'}`}>
+                <input type="radio" name="paymentMethod" value={value} checked={method === value}
+                  onChange={() => setMethod(value)} className="radio radio-primary mt-0.5" />
+                <span>
+                  <span className="block font-semibold">{title}</span>
+                  <span className="block text-sm text-base-content/70">{text}</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
         </section>
       </div>
 
@@ -206,7 +237,7 @@ export default function CheckoutForm({ cart, user }: { cart: Cart; user: User })
         <button type="submit" disabled={state === 'placing' || !settings}
           className="press btn btn-accent btn-lg mt-4 w-full rounded-full text-base">
           {state === 'placing' && <span className="loading loading-spinner loading-sm" />}
-          {state === 'placing' ? 'Placing order…' : 'Place order'}
+          {state === 'placing' ? 'Placing order…' : method === 'online' ? 'Place order and pay' : 'Place order'}
         </button>
         <p className="mt-3 text-center text-sm">
           <Link href="/cart" className="link link-primary tap inline-flex items-center font-semibold">

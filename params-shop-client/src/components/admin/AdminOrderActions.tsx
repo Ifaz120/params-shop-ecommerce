@@ -4,6 +4,7 @@
 import { useLayoutEffect, useState } from 'react';
 import { canEditShipment, NEXT_ACTIONS } from '@/lib/adminOrders';
 import { ApiError } from '@/lib/api';
+import { isAwaitingPayment } from '@/lib/orders';
 import { authFetch } from '@/lib/session';
 import type { AdminOrder, OrderStatus } from '@/types/order';
 
@@ -51,7 +52,9 @@ export function StatusActions({ order, onDone }: Props) {
   // Next.js keeps a left page alive: close the question on the way out.
   useLayoutEffect(() => () => setChosen(null), []);
 
-  const actions = NEXT_ACTIONS[order.status];
+  // An online order can't be confirmed before it is paid (the server refuses too). Cancelling stays possible.
+  const awaitingPayment = isAwaitingPayment(order);
+  const actions = NEXT_ACTIONS[order.status].filter((a) => !(awaitingPayment && a.to === 'confirmed'));
   const action = actions.find((a) => a.to === chosen);
 
   const submit = (event: React.FormEvent) => {
@@ -72,7 +75,9 @@ export function StatusActions({ order, onDone }: Props) {
       ) : !action ? (
         <>
           <p className="mb-4 text-sm text-base-content/70">
-            {order.status === 'pending' ? 'Call the customer, then confirm or cancel.' : 'Choose what happened next.'}
+            {awaitingPayment
+              ? 'Waiting for the customer’s online payment. You can confirm the order once it is paid.'
+              : order.status === 'pending' ? 'Call the customer, then confirm or cancel.' : 'Choose what happened next.'}
           </p>
           <div className="space-y-2">
             {actions.map((a) => (
@@ -87,7 +92,7 @@ export function StatusActions({ order, onDone }: Props) {
         <form onSubmit={submit} className="space-y-3">
           <p className="text-sm text-base-content/70">
             {action.to === 'cancelled' || action.to === 'returned'
-              ? 'The items go back into stock. This can’t be undone.'
+              ? `The items go back into stock. This can’t be undone.${order.paymentMethod === 'online' && order.paymentStatus === 'paid' ? ' The customer’s online payment is not returned automatically: refund it from the Payment card afterwards.' : ''}`
               : 'This can’t be undone.'}
           </p>
           {action.to === 'shipped' && (

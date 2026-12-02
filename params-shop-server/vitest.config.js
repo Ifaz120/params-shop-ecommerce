@@ -18,6 +18,11 @@ export default defineConfig({
       CLOUDINARY_CLOUD_NAME: 'test-cloud',
       CLOUDINARY_API_KEY: 'test-key',
       CLOUDINARY_API_SECRET: 'test-secret',
+      // Fake sandbox keys, so no test can reach the real gateway (payment tests also fake the network).
+      SSLCOMMERZ_STORE_ID: 'teststore00',
+      SSLCOMMERZ_STORE_PASSWORD: 'teststore00@ssl',
+      SSLCOMMERZ_IS_LIVE: 'false',
+      SERVER_URL: 'http://api.test',
     },
     // Starting an in-memory MongoDB can take a few seconds the first time.
     hookTimeout: 60_000,
