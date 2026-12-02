@@ -15,7 +15,7 @@ export default async function Footer() {
 
   return (
     <footer className="mt-12 border-t border-base-300">
-      <div className="footer mx-auto max-w-7xl px-4 pt-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))] break-words max-sm:grid-cols-2 sm:footer-horizontal sm:px-10">
+      <div className="footer mx-auto max-w-7xl px-4 pt-10 pb-8 break-words max-sm:grid-cols-2 sm:footer-horizontal sm:px-10">
         <aside className="min-w-0 max-sm:col-span-2">
           {/* Unlike the header, a long name wraps here instead of being cut off. */}
           <div className="max-w-xs font-display text-lg font-bold wrap-anywhere">
@@ -56,6 +56,10 @@ export default async function Footer() {
             ))}
           </nav>
         )}
+      </div>
+      <div className="mx-auto flex max-w-7xl flex-wrap justify-center gap-x-6 gap-y-1 px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-sm text-base-content/70 sm:justify-start sm:px-10">
+        <Link href="/privacy" className="link link-hover max-sm:py-1.5">Privacy Policy</Link>
+        <Link href="/terms" className="link link-hover max-sm:py-1.5">Terms of Service</Link>
       </div>
     </footer>
   );
