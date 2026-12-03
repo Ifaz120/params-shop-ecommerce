@@ -77,7 +77,7 @@ export default function HeroStage({ products }: { products: ProductPreview[] }) 
               style={{ backgroundColor: TINTS[i % TINTS.length] }}
             >
               {/* The zoom lives on its own layer, so it never fights the crossfade's scale. */}
-              <div className={`absolute inset-0 transition-[scale] duration-500 ease-out group-hover:scale-105 motion-reduce:transition-none ${p.image ? '' : 'p-10 pb-28'}`}>
+              <div className={`absolute inset-0 transition-[scale] duration-500 ease-out motion-safe:mouse:group-hover:scale-105 ${p.image ? '' : 'p-10 pb-28'}`}>
                 <ProductArt art={p.art} image={p.image} alt={p.name} fill={fill} className="drop-shadow-lg"
                   sizes="(min-width: 1024px) 26rem, (min-width: 640px) 80vw, 100vw" eager={i === 0} />
               </div>

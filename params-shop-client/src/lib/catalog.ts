@@ -18,7 +18,17 @@ export type ProductPreview = {
   was: number | null; // original price when discounted
   hasRange: boolean; // variants differ in price -> "From ৳..."
   soldOut: boolean;
+  discount: number | null; // whole percent off the cheapest variant, when it is on sale
+  isNew: boolean; // added in the last NEW_FOR_DAYS days
+  // The card's quick action: a product with options needs a choice on its page ("View options"); one without has a
+  // single variant that can go straight into the cart. null = nothing to add (options, or sold out).
+  needsChoice: boolean;
+  quickAddVariantId: string | null;
 };
+
+// How long a product counts as "New" on its card.
+export const NEW_FOR_DAYS = 14;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const COLOUR_HEX: Record<string, string> = {
   black: '#232838',
@@ -70,6 +80,10 @@ export const toPreview = (product: Product): ProductPreview => {
   const cheapest = [...product.variants].sort((a, b) => a.finalPrice - b.finalPrice)[0];
   const colourOption = product.options.find((o) => /^colou?r$/i.test(o.name));
   const art = artFor(product.name, product.category.slug);
+  const price = cheapest?.finalPrice ?? 0;
+  const was = cheapest && cheapest.finalPrice < cheapest.price ? cheapest.price : null;
+  const soldOut = product.variants.every((v) => v.stock === 0);
+  const single = product.variants.length === 1 ? product.variants[0] : undefined;
 
   return {
     id: product._id,
@@ -84,9 +98,13 @@ export const toPreview = (product: Product): ProductPreview => {
       return hex ? [{ name, hex }] : [];
     }),
     fill: ART_FILL[art],
-    price: cheapest?.finalPrice ?? 0,
-    was: cheapest && cheapest.finalPrice < cheapest.price ? cheapest.price : null,
+    price,
+    was,
     hasRange: product.minPrice !== product.maxPrice,
-    soldOut: product.variants.every((v) => v.stock === 0),
+    soldOut,
+    discount: was ? Math.round(((was - price) / was) * 100) : null,
+    isNew: Date.now() - new Date(product.createdAt).getTime() < NEW_FOR_DAYS * DAY_MS,
+    needsChoice: product.options.length > 0,
+    quickAddVariantId: product.options.length === 0 && single && single.stock > 0 ? single._id : null,
   };
 };

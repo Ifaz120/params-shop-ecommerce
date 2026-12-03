@@ -29,18 +29,18 @@ export async function ProductCount({ filters }: { filters: Filters }) {
   const result = await load(filters);
   if (!result) return null;
   const total = result.meta?.total ?? 0;
-  return `${total} ${total === 1 ? 'product' : 'products'}`;
+  return ` · ${total} ${total === 1 ? 'product' : 'products'}`;
 }
 
 export const gridClass = 'grid grid-cols-2 gap-x-4 gap-y-8 min-[44rem]:grid-cols-3 min-[72rem]:grid-cols-4';
 
 function Message({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <div className="rounded-3xl bg-base-200 px-6 py-12 text-center">
+    <Reveal className="rounded-3xl bg-base-200 px-6 py-12 text-center">
       <h2 className="font-display text-xl font-bold">{title}</h2>
       <p className="mt-1 mb-5 text-base-content/70">{text}</p>
       {children}
-    </div>
+    </Reveal>
   );
 }
 
@@ -69,9 +69,9 @@ export default async function ProductResults({ filters }: { filters: Filters }) 
       );
     }
     return activeFilters(filters).length ? (
-      <Message title="No products match" text="Try a different search or remove a filter.">
-        <Link href={clearFiltersHref(filters)} className="press btn btn-primary rounded-full">
-          Clear all filters
+      <Message title="No products match your filters" text="Try a different search or remove a filter.">
+        <Link href={clearFiltersHref(filters)} className="press btn btn-accent rounded-full">
+          Clear filters
         </Link>
       </Message>
     ) : (

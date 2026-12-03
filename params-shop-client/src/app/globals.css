@@ -44,12 +44,17 @@
   --tint-gold: #fdecc2;
   --tint-green: #d8eee4;
   --tint-rose: #f8e0e6;
+  /* Amber as TEXT (selected sidebar link, card name on hover, price chips). Plain amber is too faint on the pale page,
+     so it is deepened with black, like the hero's "things." (which uses 72%: fine at headline size). Small text needs
+     4.5:1, which 72% misses (about 3:1 on the 12% amber background); 55% gives about 4.8:1. */
+  --accent-ink: color-mix(in oklab, var(--color-accent) 55%, black);
 }
 [data-theme=dark] {
   --tint-blue: #27336a;
   --tint-gold: #4d4228;
   --tint-green: #1b463a;
   --tint-rose: #51303c;
+  --accent-ink: var(--color-accent);
 }
 
 /* Make Tailwind's `dark:` follow daisyUI's data-theme (set by ThemeToggle),
@@ -58,8 +63,12 @@
 /* `short:` = a phone whose visible screen is short (most phones in Safari / Chrome with their bars showing, e.g. iPhone SE
    about 548px, iPhone 14 about 664px). Used to tighten the home hero so headline, buttons and badges fit the first screen. */
 @custom-variant short (@media (width < 40rem) and (height < 45rem));
+/* `mouse:` = a device with a real hover (a mouse or trackpad). On touch screens a hover "sticks" after a tap, so hover-only
+   effects (image zooms, the card's quick-action pill) use `mouse:group-hover:…` instead of plain `group-hover:…`. */
+@custom-variant mouse (@media (hover: hover) and (pointer: fine));
 
 @theme inline {
+  --color-accent-ink: var(--accent-ink); /* text-accent-ink, see :root */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-bricolage);
@@ -161,6 +170,28 @@
   .press,
   .swap-in {
     scale: 1 !important;
+  }
+  /* Toasts only fade: without a translate transition they simply appear in place. */
+  .toast-in {
+    transition-property: opacity;
+  }
+}
+
+/* ---------- Keyboard focus ring ----------
+   One look everywhere: a 2px amber outline, 2px away from the element; an outline follows the element's rounded corners.
+   `:focus-visible` = only when the browser thinks a focus ring helps (keyboard), not after a mouse click on a button or
+   link. Text fields show it on click too, which is right: it shows where the typing goes.
+   In the `utilities` layer: daisyUI's own focus styles sit in sub-layers of it, so this wins over them, while a Tailwind
+   class on an element (e.g. `focus-visible:outline-offset-[-4px]` for a link inside a clipped tile) still wins over this. */
+@layer utilities {
+  /* `.outline-none` elements (e.g. the admin search field) draw their ring on a wrapper instead. */
+  :where(a, button, input, select, textarea, summary, [role='button'], [tabindex]):focus-visible:not(:where(.outline-none)) {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  /* daisyUI rings a field on ANY focus (a mouse click on a select too); keep it for the keyboard only. */
+  :where(.input, .select, .checkbox):focus:not(:focus-visible) {
+    outline: none;
   }
 }
 /* ---------- Entrance animations (components/ui/Reveal.tsx) ----------
@@ -481,6 +512,12 @@
   .hero-cta:hover {
     translate: 0 -2px;
     box-shadow: 0 10px 28px -8px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+}
+/* Reduced motion: the glow stays, the lift goes. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .hero-cta:hover {
+    translate: none;
   }
 }
 /* The glow behind the showcase card (element in app/page.tsx). Only a radial gradient: no blur filter and no mask (a mask

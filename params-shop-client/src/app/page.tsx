@@ -64,7 +64,7 @@ export default function HomePage() {
             </Link>
             <a href="#categories" className="press group btn btn-ghost btn-lg rounded-full border-base-content/20 max-sm:w-full short:btn-md short:text-base">
               Browse categories
-              <ArrowDown aria-hidden="true" className="size-5 transition-transform duration-300 group-hover:translate-y-0.5" />
+              <ArrowDown aria-hidden="true" className="size-5 transition-transform duration-300 motion-safe:mouse:group-hover:translate-y-0.5" />
             </a>
           </Reveal>
           {/* Phones: one badge per line, as a block centred under the buttons with the icons lined up on the left. */}

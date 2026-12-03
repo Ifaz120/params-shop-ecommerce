@@ -47,13 +47,13 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
                   alt=""
                   fill
                   sizes={big ? '(min-width: 1024px) 50vw, 100vw' : '(min-width: 1024px) 25vw, 50vw'}
-                  className="object-cover transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105"
+                  className="object-cover transition-[scale] duration-300 ease-out-strong motion-safe:mouse:group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-linear-to-b from-black/65 via-black/15 to-transparent" />
               </>
             )}
             {/* Covers the whole tile; the sub-category links sit above it (z-10). */}
-            <Link href={href(category.slug)} className="press absolute inset-0 rounded-3xl active:bg-black/15" aria-label={category.name} />
+            <Link href={href(category.slug)} className="press absolute inset-0 rounded-3xl active:bg-black/15 focus-visible:outline-offset-[-4px]" aria-label={category.name} />
             {/* relative = painted above the photo; pointer-events-none = clicks still reach the tile link. */}
             <h3
               className={`pointer-events-none relative font-display font-bold tracking-tight ${
@@ -77,7 +77,7 @@ export default function CategoryGrid({ categories }: { categories: CategoryTreeN
             {/* No photo: a drawing that takes only the space left under the text, so it can't cover it. */}
             {!photo && (
               <div
-                className={`pointer-events-none ml-auto min-h-0 flex-1 transition-[scale] duration-300 ease-out-strong motion-safe:group-hover:scale-105 ${
+                className={`pointer-events-none ml-auto min-h-0 flex-1 transition-[scale] duration-300 ease-out-strong motion-safe:mouse:group-hover:scale-105 ${
                   big ? 'w-2/5 max-lg:absolute max-lg:right-3 max-lg:bottom-3 max-lg:h-4/5 lg:w-3/5' : 'w-3/5'
                 }`}
               >
