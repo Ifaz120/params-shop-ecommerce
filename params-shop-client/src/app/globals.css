@@ -81,10 +81,10 @@
 @utility press {
   transition:
     scale 160ms var(--ease-out-strong),
-    color 200ms ease,
-    background-color 200ms ease,
-    border-color 200ms ease,
-    box-shadow 200ms ease;
+    color 200ms var(--ease-out-strong),
+    background-color 200ms var(--ease-out-strong),
+    border-color 200ms var(--ease-out-strong),
+    box-shadow 200ms var(--ease-out-strong);
   &:active:not(:disabled, .btn-disabled) {
     scale: 0.97;
   }
@@ -603,4 +603,39 @@ body::before {
   .nav-link::after {
     transition: none;
   }
+}
+
+/* ---------- Admin panel ---------- */
+/* Page entrance: each top-level section of an admin page fades up 8px as it appears (a new page, or data replacing the
+   skeleton), 40ms apart. Small and quick on purpose: a work tool, not the shop's big side reveals. Pure CSS on insert, so a
+   re-render of the same page never replays it. Used by app/admin/(panel)/layout.tsx. */
+@keyframes admin-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.admin-enter > * {
+  animation: admin-in 200ms var(--ease-out-strong) backwards;
+}
+.admin-enter > :nth-child(2) { animation-delay: 40ms; }
+.admin-enter > :nth-child(3) { animation-delay: 80ms; }
+.admin-enter > :nth-child(4) { animation-delay: 120ms; }
+.admin-enter > :nth-child(n + 5) { animation-delay: 160ms; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-enter > * {
+    animation-name: fade-in;
+  }
+}
+/* The overview's "updated 4:05 pm" after a refresh: an amber wash that fades out over a second. */
+@keyframes admin-flash {
+  from {
+    background-color: color-mix(in oklab, var(--color-accent) 40%, transparent);
+  }
+}
+.admin-flash {
+  border-radius: 0.375rem;
+  padding-inline: 0.25rem;
+  margin-inline: -0.25rem;
+  animation: admin-flash 1s var(--ease-out-strong);
 }

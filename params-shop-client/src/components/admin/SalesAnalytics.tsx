@@ -6,14 +6,14 @@ import { useState } from 'react';
 import BarList from './BarList';
 import SalesChart from './SalesChart';
 import { STATUS_DOT } from './AdminStatusBadge';
-import { chip } from './formStyles';
+import Segmented from './Segmented';
 import type { Loaded } from '@/components/orders/useMyData';
 import { ADMIN_STATUS_LABEL } from '@/lib/adminOrders';
 import { formatPrice } from '@/lib/format';
 import type { DashboardAnalytics } from '@/types/dashboard';
 import type { OrderStatus } from '@/types/order';
 
-const PERIODS = [7, 30, 90];
+const PERIODS = [7, 30, 90].map((days) => ({ value: days, label: `${days} days` }));
 const plural = (n: number, word: string) => `${n.toLocaleString('en-IN')} ${word}${n === 1 ? '' : 's'}`;
 
 type Props = {
@@ -35,15 +35,7 @@ export default function SalesAnalytics({ days, onDaysChange, value, onRetry }: P
     <section aria-labelledby="sales-title" className="mt-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 id="sales-title" className="px-1 font-display text-2xl font-bold tracking-tight">Sales</h2>
-        <div role="group" aria-label="Period" className="flex gap-2">
-          {PERIODS.map((period) => (
-            <button key={period} type="button" onClick={() => onDaysChange(period)}
-              aria-current={days === period ? 'page' : undefined} aria-pressed={days === period}
-              className={`${chip} cursor-pointer`}>
-              {period} days
-            </button>
-          ))}
-        </div>
+        <Segmented label="Period" options={PERIODS} value={days} onChange={onDaysChange} />
       </div>
 
       {failed ? (
@@ -91,9 +83,14 @@ function Numbers({ data }: { data: DashboardAnalytics }) {
   );
 }
 
-// "▲ 12% " in green or "▼ 8%" in red. With nothing to compare against there is no percentage.
+// "▲ 12% " in green or "▼ 8%" in red. With nothing to compare against there is no percentage: a quiet
+// "— first period" (not an error, just nothing earlier to compare with).
 function Change({ now, before }: { now: number; before: number }) {
-  if (!before) return <span className="text-xs text-base-content/60">{now ? 'Nothing before' : 'No change'}</span>;
+  if (!before) {
+    return now
+      ? <span className="text-[0.7rem] text-base-content/50">— first period</span>
+      : <span className="text-xs text-base-content/60">No change</span>;
+  }
   const percent = Math.round(((now - before) / before) * 100);
   if (!percent) return <span className="text-xs text-base-content/60">No change</span>;
   const up = percent > 0;

@@ -16,4 +16,4 @@ export const thumb = 'relative size-14 shrink-0 overflow-hidden rounded-2xl bg-b
 // Filter chips in one row that scrolls sideways on a phone.
 export const chipRow = '-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0';
 export const chip =
-  'press flex h-10 shrink-0 items-center rounded-full border border-base-300/70 bg-base-200 px-4 text-sm font-semibold whitespace-nowrap aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-content';
+  'press flex h-10 shrink-0 items-center rounded-full border border-base-300/70 bg-base-200 px-4 text-sm font-semibold whitespace-nowrap aria-[current=page]:border-primary/30 aria-[current=page]:bg-primary/12 aria-[current=page]:text-primary';

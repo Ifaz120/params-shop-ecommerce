@@ -21,11 +21,16 @@ const LINKS = [
 const TABS = LINKS.slice(0, 3);
 const MORE = LINKS.slice(3);
 
+// The current page: primary at 12% with primary text and a 3px primary bar on the left (the tab bar's look), instead of a
+// solid fill. Colours ease over 200ms (`press`).
 const row =
-  'press flex items-center gap-3 rounded-2xl px-3 font-medium hover:bg-base-300/50 aria-[current=page]:bg-primary aria-[current=page]:text-primary-content';
+  'press relative flex items-center gap-3 rounded-2xl px-3 font-medium hover:bg-base-300/50 ' +
+  'before:absolute before:inset-y-2.5 before:left-0 before:w-[3px] before:rounded-full before:bg-primary before:opacity-0 ' +
+  'aria-[current=page]:bg-primary/12 aria-[current=page]:font-semibold aria-[current=page]:text-primary aria-[current=page]:before:opacity-100';
 const tab =
   'press group flex min-h-14 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 text-[0.7rem] font-semibold tracking-wide text-base-content/60 aria-[current=page]:text-primary';
-const tabIcon = 'flex h-7 w-14 items-center justify-center rounded-full group-aria-[current=page]:bg-primary/12';
+const tabIcon =
+  'flex h-7 w-14 items-center justify-center rounded-full transition-colors duration-200 ease-(--ease-out-strong) group-aria-[current=page]:bg-primary/12';
 
 export default function AdminNav() {
   const pathname = usePathname();

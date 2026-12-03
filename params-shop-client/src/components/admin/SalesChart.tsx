@@ -1,16 +1,19 @@
 'use client';
-// Revenue or orders per day, as one line over a soft fill (Recharts). One measure at a time: money and
+// Revenue or orders per day, as one smooth (monotone: never overshoots a day's value) line over a soft fill (Recharts). One measure at a time: money and
 // order counts have very different sizes, and two scales on one chart mislead.
 // Hover, touch or the arrow keys show a day's numbers; "Show as table" gives them all without a pointer.
 import { useState } from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatPrice } from '@/lib/format';
+import Segmented from './Segmented';
 import type { SalesDay } from '@/types/dashboard';
 
 const MEASURES = [
-  { key: 'revenue', label: 'Revenue' },
-  { key: 'orders', label: 'Orders' },
+  { value: 'revenue', label: 'Revenue' },
+  { value: 'orders', label: 'Orders' },
 ] as const;
+// With only a few days of sales, a lone dot per sale day shows where the line's corners come from.
+const FEW_SALE_DAYS = 8;
 
 // The dates are already Dhaka calendar days, so format them as UTC to keep them unchanged.
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -20,8 +23,18 @@ const orderCount = (n: number) => `${n} ${n === 1 ? 'order' : 'orders'}`;
 const tick = { fontSize: 12, fill: 'currentColor', opacity: 0.6 };
 
 export default function SalesChart({ series }: { series: SalesDay[] }) {
-  const [measure, setMeasure] = useState<(typeof MEASURES)[number]['key']>('revenue');
+  const [measure, setMeasure] = useState<(typeof MEASURES)[number]['value']>('revenue');
   const empty = series.every((point) => point.orders === 0);
+  const saleDays = series.filter((point) => point.orders > 0).length;
+  // A dot on each day with sales (none on empty days), only when there are few of them.
+  const dot = saleDays < FEW_SALE_DAYS
+    ? ({ cx, cy, index, payload }: { cx?: number; cy?: number; index?: number; payload?: SalesDay }) =>
+        payload && payload.orders > 0 && cx !== undefined && cy !== undefined
+          ? <circle key={`dot-${index}`} cx={cx} cy={cy} r={3.5} fill="var(--chart-1)" stroke="var(--color-base-200)" strokeWidth={1.5} />
+          : <g key={`dot-${index}`} />
+    : false;
+  // Revenue ticks carry the taka sign: ৳1.35K.
+  const yTick = (n: number) => (measure === 'revenue' ? `৳${compact.format(n)}` : compact.format(n));
 
   return (
     <section className="surface p-4 sm:p-5">
@@ -29,14 +42,7 @@ export default function SalesChart({ series }: { series: SalesDay[] }) {
         <h3 className="font-display text-lg font-bold tracking-tight">
           {measure === 'revenue' ? 'Revenue' : 'Orders'} per day
         </h3>
-        <div role="group" aria-label="Show in the chart" className="flex rounded-full bg-base-300/50 p-0.5">
-          {MEASURES.map(({ key, label }) => (
-            <button key={key} type="button" onClick={() => setMeasure(key)} aria-pressed={measure === key}
-              className="press tap h-8 cursor-pointer rounded-full px-3 text-xs font-semibold aria-pressed:bg-base-200 aria-pressed:shadow-sm">
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented label="Show in the chart" options={MEASURES} value={measure} onChange={setMeasure} />
       </div>
 
       {empty ? (
@@ -50,11 +56,11 @@ export default function SalesChart({ series }: { series: SalesDay[] }) {
               <CartesianGrid vertical={false} stroke="var(--color-base-300)" />
               <XAxis dataKey="date" tickFormatter={day} tick={tick} tickLine={false}
                 axisLine={{ stroke: 'var(--color-base-300)' }} minTickGap={24} />
-              <YAxis tickFormatter={(n: number) => compact.format(n)} tick={tick} tickLine={false} axisLine={false}
-                width={42} allowDecimals={false} />
+              <YAxis tickFormatter={yTick} tick={tick} tickLine={false} axisLine={false}
+                width={measure === 'revenue' ? 50 : 42} allowDecimals={false} />
               <Tooltip content={<DayTooltip />} cursor={{ stroke: 'var(--color-base-content)', strokeOpacity: 0.25 }} />
-              <Area dataKey={measure} type="linear" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)"
-                fillOpacity={0.1} isAnimationActive={false}
+              <Area dataKey={measure} type="monotone" stroke="var(--chart-1)" strokeWidth={2} fill="var(--chart-1)"
+                fillOpacity={0.1} isAnimationActive={false} dot={dot}
                 activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-base-200)' }} />
             </AreaChart>
           </ResponsiveContainer>

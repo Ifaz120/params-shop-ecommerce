@@ -10,7 +10,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import StatusMessage from '@/components/checkout/StatusMessage';
 import AdminHeader, { iconButton } from './AdminHeader';
-import { ChevronIcon, PhoneIcon, RefreshIcon } from './icons';
+import { CheckIcon, ChevronIcon, PhoneIcon, RefreshIcon } from './icons';
 import SalesAnalytics from './SalesAnalytics';
 import { useMyData } from '@/components/orders/useMyData';
 import { formatPrice } from '@/lib/format';
@@ -34,7 +34,11 @@ export default function AdminOverview() {
   const { value, reload } = useMyData<DashboardOverview>('/dashboard/overview');
   const [days, setDays] = useState(30);
   const sales = useMyData<DashboardAnalytics>(`/dashboard/analytics?days=${days}`);
+  // While a refresh is on its way: the `generatedAt` it started from. The icon spins until an answer with a newer time
+  // arrives (worked out from the data, so the loading logic itself is unchanged).
+  const [refreshedFrom, setRefreshedFrom] = useState<string | null>(null);
   const refresh = () => {
+    if (value && typeof value === 'object') setRefreshedFrom(value.data.generatedAt);
     reload();
     sales.reload();
   };
@@ -53,12 +57,20 @@ export default function AdminOverview() {
   const { generatedAt, today, awaitingConfirmation, lowStock } = value.data;
   // The server's clock, not the browser's: shown in the header, and the base for "waiting 3 h".
   const now = Date.parse(generatedAt);
+  const refreshing = refreshedFrom === generatedAt;
 
   return (
     <>
-      <AdminHeader title="Overview" subtitle={`${todayFormat.format(now)} · updated ${timeFormat.format(now)}`}>
-        <button type="button" onClick={refresh} className={iconButton} aria-label="Refresh">
-          <RefreshIcon />
+      <AdminHeader title="Overview" subtitle={
+        <>
+          {todayFormat.format(now)} ·{' '}
+          {/* After a refresh: a new key = a fresh element, so the amber wash (.admin-flash) plays once per new time. */}
+          <span key={generatedAt} className={refreshedFrom ? 'admin-flash' : undefined}>updated {timeFormat.format(now)}</span>
+        </>
+      }>
+        <button type="button" onClick={refresh} className={iconButton} aria-label={refreshing ? 'Refreshing' : 'Refresh'}
+          aria-busy={refreshing}>
+          <RefreshIcon className={refreshing ? 'size-5 motion-safe:animate-spin' : 'size-5'} />
         </button>
       </AdminHeader>
 
@@ -73,9 +85,9 @@ export default function AdminOverview() {
         </section>
         <Stat label="Orders today" value={today.orders.toLocaleString('en-IN')} href="/admin/orders" />
         <Stat label="To confirm" value={String(awaitingConfirmation.count)} href="/admin/orders?status=pending"
-          dot={awaitingConfirmation.count > 0 ? 'var(--dot-pending)' : undefined} />
+          action={{ count: awaitingConfirmation.count, colour: 'var(--dot-pending)' }} />
         <Stat label="Low stock" value={String(lowStock.count)} href="#low-stock"
-          dot={lowStock.count > 0 ? 'var(--color-error)' : undefined} />
+          action={{ count: lowStock.count, colour: 'var(--color-error)' }} />
       </div>
 
       <SalesAnalytics days={days} onDaysChange={setDays} value={sales.value} onRetry={sales.reload} />
@@ -100,14 +112,38 @@ export default function AdminOverview() {
   );
 }
 
-function Stat({ label, value, href, dot }: { label: string; value: string; href: string; dot?: string }) {
+// A number that links somewhere. An "action" tile (To confirm, Low stock) asks for attention when its count is above 0:
+// tinted with its colour, "Review →" at the bottom, and it lifts 2px under a mouse. At 0 it says "All clear" instead.
+// The label and number sit together at the top; the footer line is pushed to the bottom (tiles in a row share a height).
+type Action = { count: number; colour: string };
+function Stat({ label, value, href, action }: { label: string; value: string; href: string; action?: Action }) {
+  const alert = action && action.count > 0;
   return (
-    <Link href={href} className="press surface flex min-w-0 flex-col justify-between gap-2 p-3 sm:p-4">
-      <span className="flex items-start justify-between gap-1 text-xs leading-tight font-medium text-base-content/70 sm:text-sm">
-        {label}
-        {dot && <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full" style={{ backgroundColor: dot }} />}
+    <Link href={href} className="press group block min-w-0">
+      <span
+        className="surface flex h-full flex-col gap-0.5 p-3 transition-[translate,box-shadow] duration-200 ease-(--ease-out-strong) sm:p-4 mouse:group-hover:-translate-y-0.5 mouse:group-hover:shadow-md motion-reduce:translate-y-0"
+        style={alert ? {
+          backgroundColor: `color-mix(in oklab, ${action.colour} 10%, var(--color-base-200))`,
+          borderColor: `color-mix(in oklab, ${action.colour} 30%, transparent)`,
+        } : undefined}>
+        <span className="flex items-start justify-between gap-1 text-xs leading-tight font-medium text-base-content/70 sm:text-sm">
+          {label}
+          {alert && <span aria-hidden="true" className="mt-1 size-2 shrink-0 rounded-full" style={{ backgroundColor: action.colour }} />}
+        </span>
+        <span className="font-display text-2xl leading-tight font-bold tracking-tight break-all tabular-nums sm:text-3xl">{value}</span>
+        {action && (
+          <span className="mt-auto flex items-center gap-1 pt-1 text-xs font-semibold">
+            {alert ? (
+              <>Review <span aria-hidden="true">→</span></>
+            ) : (
+              <span className="flex items-center gap-1 font-medium text-base-content/50">
+                <CheckIcon className="size-3.5" />
+                All clear
+              </span>
+            )}
+          </span>
+        )}
       </span>
-      <span className="font-display text-2xl font-bold tracking-tight break-all tabular-nums sm:text-3xl">{value}</span>
     </Link>
   );
 }
