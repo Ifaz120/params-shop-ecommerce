@@ -235,6 +235,39 @@
     animation: fade-in 400ms ease backwards;
   }
 }
+/* Phones (< 640px, Tailwind's `sm`): the home hero arrives from below instead of from the sides (Reveal's `phone` prop).
+   rise   = the same intro animation, just moving up out of a blur.
+   scroll = no intro; hidden until it scrolls into view, then rises (the showcase sits below the first screen on phones,
+            so an intro would finish before anyone saw it). Two attributes = stronger than [data-intro='left'] above. */
+@media (width < 40rem) {
+  [data-intro][data-phone='rise'] {
+    --intro-x: 0;
+    --intro-y: 3rem;
+  }
+  [data-intro][data-phone='scroll'] {
+    animation: none;
+  }
+  .js [data-phone='scroll'] {
+    transition:
+      opacity 800ms var(--ease-out-strong),
+      filter 800ms var(--ease-out-strong),
+      translate 1100ms var(--ease-out-strong);
+  }
+  .js [data-phone='scroll']:not([data-shown]) {
+    opacity: 0;
+    filter: blur(14px);
+    translate: 0 4rem;
+  }
+}
+@media (width < 40rem) and (prefers-reduced-motion: reduce) {
+  .js [data-phone='scroll'] {
+    transition: opacity 400ms ease;
+  }
+  .js [data-phone='scroll']:not([data-shown]) {
+    filter: none;
+    translate: none;
+  }
+}
 @keyframes fade-in {
   from {
     opacity: 0;
@@ -396,5 +429,20 @@
       translate: 0 1.5rem;
       opacity: 0;
     }
+  }
+}
+
+/* The small "Scroll" arrow under the home headline (phones only): a slow nudge downwards. */
+@keyframes nudge {
+  50% {
+    translate: 0 0.3rem;
+  }
+}
+.scroll-hint {
+  animation: nudge 1.8s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint {
+    animation: none;
   }
 }
