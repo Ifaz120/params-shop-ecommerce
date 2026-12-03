@@ -8,7 +8,7 @@ export default async function PrivacyPage() {
   const store = await getStore();
 
   return (
-    <LegalPage title="Privacy Policy" updated="2 December 2026">
+    <LegalPage title="Privacy Policy" updated="3 December 2026">
       <p className="leading-relaxed text-base-content/80">
         This policy explains what {store.name} (&ldquo;we&rdquo;) collects when you use this website, why, and what
         you can ask us to do with it.
@@ -29,6 +29,11 @@ export default async function PrivacyPage() {
             courier and tracking number.
           </li>
           <li>
+            <strong>Online payments:</strong> when you pay online, the amount, the payment&apos;s status, the
+            transaction numbers and the payment method (for example bKash or a Visa card). Your card number, PIN and
+            bKash/Nagad password are entered on SSLCommerz&apos;s page and never reach us.
+          </li>
+          <li>
             <strong>Technical data:</strong> a sign-in cookie and your light/dark theme choice (see Cookies).
           </li>
         </ul>
@@ -38,6 +43,7 @@ export default async function PrivacyPage() {
         <ul>
           <li>To sign you in and keep your account and cart.</li>
           <li>To process, deliver and track your orders and to contact you about them.</li>
+          <li>To take online payments, refund them when an order is cancelled, and spot payments that look fraudulent.</li>
           <li>To run and protect the shop (for example, blocking misuse).</li>
         </ul>
         <p>We do not sell your data and we do not use it for advertising.</p>
@@ -47,6 +53,11 @@ export default async function PrivacyPage() {
         <p>We use these services to run the shop. They process data only to provide their service to us:</p>
         <ul>
           <li>Google, for sign-in.</li>
+          <li>
+            SSLCommerz, our payment provider, for online payments. When you pay online it receives your name, email,
+            phone number, address and the order amount, and you enter your payment details on its page. Its own privacy
+            policy applies to what you enter there.
+          </li>
           <li>Vercel and Render, to host the website and its server.</li>
           <li>MongoDB Atlas, where account and order data is stored.</li>
           <li>Cloudinary, which stores product pictures uploaded by the shop.</li>

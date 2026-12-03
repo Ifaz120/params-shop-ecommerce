@@ -48,6 +48,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
     // suppressHydrationWarning: the script above changes data-theme before React loads, which is expected.
     <html
       lang="en"
+      // Smooth scrolling is on for links to a spot on the same page (globals.css); this tells Next.js to switch it off
+      // while changing pages, so a new page starts at the top straight away instead of gliding there.
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`}
     >

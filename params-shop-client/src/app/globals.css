@@ -55,12 +55,16 @@
 /* Make Tailwind's `dark:` follow daisyUI's data-theme (set by ThemeToggle),
    instead of only the operating-system setting. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* `short:` = a phone whose visible screen is short (most phones in Safari / Chrome with their bars showing, e.g. iPhone SE
+   about 548px, iPhone 14 about 664px). Used to tighten the home hero so headline, buttons and badges fit the first screen. */
+@custom-variant short (@media (width < 40rem) and (height < 45rem));
 
 @theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-display: var(--font-bricolage);
   --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-hero: cubic-bezier(0.22, 1, 0.36, 1); /* home hero: quick start, long soft landing, no bounce */
 }
 
 /* `press`: shrinks the moment it is pressed. A utility, not a component class: daisyUI's own
@@ -210,16 +214,17 @@
 }
 
 /* `intro`: the same arrival for the top of the home page, but as a CSS animation, so it starts the moment the page is painted
-   instead of after the JavaScript has loaded. `backwards` = hidden during the delay, normal afterwards. */
+   instead of after the JavaScript has loaded. `backwards` = hidden during the delay, normal afterwards.
+   Only the home hero uses it: a short trip (the `distance` prop) out of a light blur, quick and not bouncy. */
 @keyframes intro {
   from {
     opacity: 0;
-    filter: blur(14px);
+    filter: blur(8px);
     translate: var(--intro-x, 0) var(--intro-y, 0);
   }
 }
 [data-intro] {
-  animation: intro 1100ms var(--ease-out-strong) var(--rv-delay, 0ms) backwards;
+  animation: intro 650ms var(--ease-hero) var(--rv-delay, 0ms) backwards;
 }
 [data-intro='left'] {
   --intro-x: calc(var(--rv-dist, 35vw) * -1);
@@ -242,7 +247,7 @@
 @media (width < 40rem) {
   [data-intro][data-phone='rise'] {
     --intro-x: 0;
-    --intro-y: 3rem;
+    --intro-y: 1.5rem;
   }
   [data-intro][data-phone='scroll'] {
     animation: none;
@@ -444,5 +449,121 @@
 @media (prefers-reduced-motion: reduce) {
   .scroll-hint {
     animation: none;
+  }
+}
+
+/* Links to a spot on the same page (e.g. the hero's "Browse categories") glide there instead of jumping. Only for people
+   who haven't asked their device for less motion. Page changes stay instant: see data-scroll-behavior in layout.tsx. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ---------- Home hero (app/page.tsx) ---------- */
+/* "things.": the amber accent. On the light theme plain amber is too faint on the pale page, so it is deepened. */
+.hero-accent {
+  color: color-mix(in oklab, var(--color-accent) 72%, black);
+}
+[data-theme=dark] .hero-accent {
+  color: var(--color-accent);
+}
+/* Main button: lifts a little and glows amber on hover (mice only; on touch a hover would stick). Repeats `press`'s list,
+   because this rule replaces its transition. */
+.hero-cta {
+  transition:
+    scale 160ms var(--ease-out-strong),
+    translate 300ms var(--ease-hero),
+    background-color 200ms ease,
+    box-shadow 300ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hero-cta:hover {
+    translate: 0 -2px;
+    box-shadow: 0 10px 28px -8px color-mix(in oklab, var(--color-accent) 70%, transparent);
+  }
+}
+/* The glow behind the showcase card (element in app/page.tsx). Only a radial gradient: no blur filter and no mask (a mask
+   cuts a blur off at the element's own box, which drew a hard-edged square). `closest-side` + reaching transparent at
+   92% means it is fully gone well inside its own box, so neither its edges nor the section's sideways clip can show.
+   `--glow` is a registered colour, so it fades (700ms) when HeroStage hands the section a new `--glow-hue` per product.
+   Light theme: very subtle. */
+@property --glow {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+.hero-card-glow {
+  --glow: color-mix(in oklab, var(--glow-hue, var(--color-accent)) 22%, transparent);
+  background: radial-gradient(closest-side,
+    var(--glow) 58%,
+    color-mix(in oklab, var(--glow) 45%, transparent) 74%,
+    color-mix(in oklab, var(--glow) 12%, transparent) 86%,
+    transparent 92%);
+  transition: --glow 700ms ease;
+}
+[data-theme=dark] .hero-card-glow {
+  --glow: color-mix(in oklab, var(--glow-hue, var(--color-accent)) 35%, transparent);
+}
+
+/* ---------- Page texture ---------- */
+/* A faint dot grid over the page background, in the text colour so it suits both themes. Fixed, behind everything,
+   never clickable; anything with its own background simply covers it. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklab, var(--color-base-content) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+@media print {
+  body::before {
+    display: none;
+  }
+}
+
+/* ---------- Navbar (components/layout/Navbar.tsx) ---------- */
+/* A faint line under the navbar once the page is scrolled. Pure CSS: the animation follows the page's scroll position
+   instead of time, and is fully on after 48px. Browsers without scroll timelines just show no line. */
+@keyframes nav-line {
+  to {
+    border-bottom-color: color-mix(in oklab, var(--color-base-content) 10%, transparent);
+  }
+}
+.nav-scrolled-line {
+  border-bottom: 1px solid transparent;
+}
+@supports (animation-timeline: scroll()) {
+  .nav-scrolled-line {
+    animation: nav-line linear both;
+    animation-timeline: scroll(root);
+    animation-range: 0 48px;
+  }
+}
+/* Desktop links: an underline that grows from the centre on hover and stays under the current page. */
+.nav-link {
+  position: relative;
+  padding-block: 0.25rem;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  scale: 0 1;
+  transition: scale 250ms var(--ease-out-strong);
+}
+.nav-link:hover::after,
+.nav-link[aria-current='page']::after {
+  scale: 1 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-link::after {
+    transition: none;
   }
 }

@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import { useToast } from '@/components/ui/Feedback';
 import { UserIcon } from '@/components/icons';
 import { loginHref, safeNext } from '@/lib/redirect';
+import { ChevronDown } from 'lucide-react';
 
 export default function AccountMenu() {
   const { status, user, logOut } = useAuth();
@@ -69,7 +70,7 @@ export default function AccountMenu() {
         aria-label="Account menu" className="press btn btn-ghost btn-sm gap-1.5 max-sm:h-10">
         <UserIcon />
         <span className="hidden max-w-28 truncate sm:inline">{user.name.split(' ')[0]}</span>
-        <span aria-hidden="true">▾</span>
+        <ChevronDown aria-hidden="true" className={`size-4 transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
         <div className="swap-in absolute top-11 right-0 z-10 w-60 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-base-300 bg-base-200 p-2 shadow-lg">
